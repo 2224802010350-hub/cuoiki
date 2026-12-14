@@ -1,0 +1,1373 @@
+
+/* =====================================================
+   RESTOREVENUE AI
+   INVENTORY MANAGEMENT SYSTEM
+===================================================== */
+
+.kho-page {
+  --kho-green: #155738;
+  --kho-dark: #103f2d;
+  --kho-gold: #d8a43d;
+  --kho-cream: #f7f5ef;
+  --kho-border: #e1e7db;
+  --kho-muted: #748176;
+
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 0 4% 40px;
+
+  background: var(--kho-cream);
+  color: var(--kho-dark);
+
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.kho-page,
+.kho-page * {
+  box-sizing: border-box;
+}
+
+.kho-page button,
+.kho-page input,
+.kho-page select,
+.kho-page textarea {
+  font-family: inherit;
+}
+
+.kho-page button {
+  transition: background .2s,
+    color .2s,
+    border-color .2s,
+    box-shadow .2s;
+}
+
+.kho-page button:focus-visible {
+  outline: 3px solid #d8a43d;
+  outline-offset: 3px;
+}
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.kho-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  min-height: 70px;
+  margin: 0 -4.347826% 24px;
+  padding: 14px 4%;
+
+  background: linear-gradient(
+    110deg,
+    #205b40,
+    #103f2d,
+    #092e21
+  );
+
+  color: white;
+  border-bottom: 2px solid #d3ad60;
+}
+
+.kho-brand strong {
+  display: block;
+
+  color: white;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.kho-brand strong span {
+  color: #edc675;
+}
+
+.kho-brand small {
+  display: block;
+  margin-top: 4px;
+
+  color: #c9dbcb;
+  font-size: 12px;
+}
+
+.kho-back-button {
+  min-height: 42px;
+  padding: 10px 17px;
+
+  background: transparent;
+  color: #edc675;
+
+  border: 1px solid #cba75d;
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kho-back-button:hover {
+  background: #edc675;
+  color: #103f2d;
+}
+
+/* =====================================================
+   HERO BANNER
+===================================================== */
+
+.kho-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-height: 200px;
+  margin-bottom: 20px;
+
+  background: linear-gradient(
+    115deg,
+    #fffdf8,
+    #f3e6c8
+  );
+
+  border: 1px solid #e8ddc6;
+  border-radius: 22px;
+
+  box-shadow: 0 6px 22px
+    rgba(78, 62, 29, .04);
+}
+
+.kho-hero::after {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+
+  width: 650px;
+  height: 220px;
+
+  right: 15%;
+  bottom: -175px;
+
+  border-radius: 50%;
+  background: #dbbc7c30;
+
+  transform: rotate(-10deg);
+}
+
+.kho-hero-content {
+  width: 65%;
+  padding: 26px 35px;
+}
+
+.kho-hero-content > small {
+  color: #9d7935;
+
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+}
+
+.kho-hero-content > small::before {
+  content: "";
+
+  display: inline-block;
+
+  width: 23px;
+  height: 2px;
+  margin-right: 10px;
+
+  vertical-align: middle;
+  background: #c8a35d;
+}
+
+.kho-hero h1 {
+  margin: 12px 0 10px;
+
+  color: #103f2d;
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+.kho-hero p {
+  margin: 0 0 17px;
+
+  color: #647269;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.kho-branch {
+  display: inline-flex;
+
+  padding: 8px 13px;
+
+  background: #f5e6c5;
+  color: #8c6928;
+
+  border: 1px solid #e6d3a4;
+  border-radius: 8px;
+
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.kho-hero-art {
+  position: absolute;
+
+  top: 11px;
+  right: 11px;
+  bottom: 11px;
+
+  width: 36%;
+  z-index: -1;
+
+  background:
+    url("/images/dashboard-hero.webp")
+    75% center / cover no-repeat;
+
+  border: 1px solid white;
+  border-radius: 65px 14px 14px 65px;
+}
+
+/* =====================================================
+   TAB NGHIỆP VỤ
+===================================================== */
+
+.kho-tabs {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+  padding: 6px;
+  margin-bottom: 23px;
+
+  background: #eaece4;
+
+  border: 1px solid #e1e7db;
+  border-radius: 13px;
+}
+
+.kho-tab {
+  flex: 1;
+
+  min-height: 43px;
+  padding: 12px 15px;
+
+  background: transparent;
+  color: #41624b;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kho-tab:hover:not(:disabled) {
+  background: #e0eadc;
+}
+
+.kho-tab.active {
+  color: white;
+  background: #155738;
+  border-color: #155738;
+
+  box-shadow: 0 4px 12px
+    rgba(21, 87, 56, .12);
+}
+
+/* =====================================================
+   THỐNG KÊ KHO
+===================================================== */
+
+.kho-stats {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(190px, 1fr));
+
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.kho-stat {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: grid;
+
+  grid-template-columns:
+    48px minmax(0, 1fr);
+
+  grid-template-rows: auto auto;
+
+  column-gap: 16px;
+  row-gap: 6px;
+
+  min-height: 110px;
+  padding: 22px;
+
+  background: white;
+
+  border: 1px solid #e1e7db;
+  border-radius: 16px;
+
+  box-shadow: 0 5px 16px
+    rgba(25, 60, 30, .035);
+}
+
+.kho-stat::before {
+  content: "▦";
+
+  grid-column: 1;
+  grid-row: 1 / 3;
+
+  align-self: center;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 48px;
+  height: 48px;
+
+  color: #155738;
+  background: #e5efe1;
+
+  border-radius: 13px;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.kho-stat:nth-child(2)::before {
+  content: "✓";
+}
+
+.kho-stat.warning::before {
+  content: "!";
+
+  color: #a4813c;
+  background: #f8edcf;
+}
+
+.kho-stat.danger::before {
+  content: "×";
+
+  color: #b44739;
+  background: #fceae5;
+}
+
+.kho-stat::after {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+
+  width: 155px;
+  height: 110px;
+
+  right: -24px;
+  bottom: -60px;
+
+  border-radius: 50%;
+
+  background: #edf3e9;
+  transform: rotate(-20deg);
+}
+
+.kho-stat.warning::after {
+  background: #f7ecd1;
+}
+
+.kho-stat.danger::after {
+  background: #fceae5;
+}
+
+.kho-stat > span {
+  grid-column: 2;
+
+  display: block;
+  align-self: end;
+
+  color: #748176;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.kho-stat > strong {
+  grid-column: 2;
+
+  color: #103f2d;
+
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.kho-stat.warning strong {
+  color: #b08734;
+}
+
+.kho-stat.danger strong {
+  color: #b44739;
+}
+
+/* =====================================================
+   PANEL
+===================================================== */
+
+.kho-panel {
+  min-width: 0;
+  padding: 24px;
+
+  background: white;
+
+  border: 1px solid #e1e7db;
+  border-radius: 17px;
+
+  box-shadow: 0 5px 20px
+    rgba(25, 60, 30, .035);
+}
+
+.kho-panel h2,
+.kho-modal h2 {
+  margin: 0 0 20px;
+
+  color: #103f2d;
+
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -.4px;
+}
+
+.kho-panel h3 {
+  margin: 0 0 14px;
+
+  color: #155738;
+
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.kho-panel > p {
+  margin: 0 0 20px;
+
+  color: #748176;
+
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.kho-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+  gap: 15px;
+
+  margin-bottom: 20px;
+}
+
+.kho-section-heading h2,
+.kho-section-heading h3 {
+  margin: 0;
+}
+
+.kho-section-heading h2 {
+  padding-left: 12px;
+  border-left: 4px solid #d8a43d;
+}
+
+/* =====================================================
+   FILTER
+===================================================== */
+
+.kho-filters {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+  gap: 12px;
+
+  margin-bottom: 20px;
+  padding: 11px;
+
+  background: #f6f8f3;
+
+  border: 1px solid #e1e7db;
+  border-radius: 11px;
+}
+
+.kho-filters input {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+
+.kho-filters select {
+  width: 220px;
+  max-width: 100%;
+}
+
+/* =====================================================
+   INPUT
+===================================================== */
+
+.kho-page input,
+.kho-page select,
+.kho-page textarea {
+  min-height: 44px;
+
+  padding: 11px 13px;
+
+  background: #fafbf8;
+  color: #244c36;
+
+  border: 1px solid #dce5d8;
+  border-radius: 9px;
+
+  font-size: 13px;
+  outline: none;
+
+  transition: border-color .2s,
+    box-shadow .2s;
+}
+
+.kho-page input:focus,
+.kho-page select:focus,
+.kho-page textarea:focus {
+  border-color: #6c9e73;
+
+  box-shadow: 0 0 0 3px
+    rgba(35, 116, 78, .07);
+}
+
+.kho-page input::placeholder,
+.kho-page textarea::placeholder {
+  color: #8e9b8d;
+}
+
+.kho-page textarea {
+  resize: vertical;
+  min-height: 95px;
+  line-height: 1.8;
+}
+
+.kho-page input.kho-input-error {
+  border-color: #bd392c;
+  background: #fff7f4;
+}
+
+.kho-page input:disabled,
+.kho-page select:disabled,
+.kho-page textarea:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   FORM NHẬP VÀ XUẤT KHO
+===================================================== */
+
+.kho-form-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 20px;
+
+  margin-bottom: 25px;
+  padding: 22px;
+
+  background: #f7f9f5;
+
+  border: 1px solid #e1e7db;
+  border-radius: 13px;
+}
+
+.kho-field {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  gap: 9px;
+}
+
+.kho-field label {
+  color: #41624b;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.kho-field input,
+.kho-field select,
+.kho-field textarea {
+  width: 100%;
+  min-width: 0;
+  background: white;
+}
+
+/* =====================================================
+   BẢNG DỮ LIỆU
+===================================================== */
+
+.kho-table-scroll {
+  width: 100%;
+  max-height: 650px;
+
+  overflow: auto;
+
+  border: 1px solid #e1e7db;
+  border-radius: 12px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #c5d4c1 transparent;
+}
+
+.kho-table {
+  width: 100%;
+  min-width: 780px;
+
+  border-collapse: separate;
+  border-spacing: 0;
+
+  font-size: 13px;
+}
+
+.kho-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  padding: 16px 14px;
+
+  background: #103f2d;
+  color: white;
+
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.kho-table td {
+  padding: 14px;
+
+  background: white;
+  color: #41624b;
+
+  border-bottom: 1px solid #e8eee5;
+
+  vertical-align: middle;
+  line-height: 1.6;
+}
+
+.kho-table tbody tr:nth-child(even) td {
+  background: #f7faf5;
+}
+
+.kho-table tbody tr:hover td {
+  background: #edf4e9;
+}
+
+.kho-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.kho-table td.kho-name {
+  color: #103f2d;
+  font-weight: 700;
+}
+
+.kho-table td:first-child {
+  color: #849185;
+  font-variant-numeric: tabular-nums;
+}
+
+.kho-table td.kho-empty {
+  padding: 45px 20px;
+  text-align: center;
+
+  background: white;
+  color: #849185;
+}
+
+.kho-table input {
+  width: 110px;
+  min-height: 39px;
+
+  padding: 8px 10px;
+
+  background: white;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.kho-table select {
+  width: 100%;
+  min-width: 200px;
+  min-height: 39px;
+
+  background: white;
+}
+
+.kho-table td .kho-btn {
+  min-height: 35px;
+
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+.kho-nowrap {
+  white-space: nowrap;
+}
+
+/* =====================================================
+   THANH MỨC TỒN
+===================================================== */
+
+.kho-stock-cell {
+  min-width: 95px;
+  max-width: 145px;
+}
+
+.kho-stock-cell > strong {
+  display: block;
+
+  margin-bottom: 7px;
+
+  color: #155738;
+
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.kho-stock-track {
+  width: 100%;
+  height: 5px;
+
+  overflow: hidden;
+
+  background: #e8ede5;
+  border-radius: 20px;
+}
+
+.kho-stock-track > span {
+  display: block;
+  height: 100%;
+
+  border-radius: 20px;
+}
+
+.kho-stock-track > span.success {
+  background: #579466;
+}
+
+.kho-stock-track > span.warning {
+  background: #d8a43d;
+}
+
+.kho-stock-track > span.danger {
+  background: #bd392c;
+}
+
+/* =====================================================
+   TRẠNG THÁI TỒN KHO
+===================================================== */
+
+.kho-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 7px 11px;
+
+  border-radius: 20px;
+
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.kho-status::before {
+  content: "";
+
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.kho-status.success {
+  color: #23744e;
+  background: #e4f0e0;
+}
+
+.kho-status.warning {
+  color: #98732d;
+  background: #f8edcf;
+}
+
+.kho-status.danger {
+  color: #b44739;
+  background: #fceae5;
+}
+
+/* =====================================================
+   BUTTON
+===================================================== */
+
+.kho-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  min-height: 42px;
+
+  padding: 10px 17px;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kho-btn:disabled,
+.kho-tab:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.kho-btn-primary {
+  background: linear-gradient(
+    120deg,
+    #26764f,
+    #124a31
+  );
+
+  color: white;
+  border-color: #155738;
+}
+
+.kho-btn-primary:hover:not(:disabled) {
+  background: #103f2d;
+}
+
+.kho-btn-outline {
+  color: #155738;
+  background: white;
+  border-color: #d3e0d0;
+}
+
+.kho-btn-outline:hover:not(:disabled) {
+  background: #edf5e9;
+  border-color: #7fa386;
+}
+
+.kho-btn-danger {
+  color: #b44739;
+  background: #fff7f4;
+  border-color: #efdad4;
+}
+
+.kho-btn-danger:hover:not(:disabled) {
+  background: #fceae5;
+  border-color: #dba99d;
+}
+
+/* Nút lọc danh mục nguyên liệu */
+
+.kho-page div[style*="flex-wrap"] > .kho-btn {
+  border-radius: 30px;
+  min-height: 39px;
+
+  padding: 9px 17px;
+  font-size: 12px;
+}
+
+/* =====================================================
+   ACTIONS
+===================================================== */
+
+.kho-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  flex-wrap: wrap;
+  gap: 12px;
+
+  margin-top: 24px;
+  padding-top: 18px;
+
+  border-top: 1px solid #e1e7db;
+}
+
+/* =====================================================
+   ALERT
+===================================================== */
+
+.kho-alert-success,
+.kho-alert-error,
+.kho-alert-warning {
+  position: relative;
+
+  padding: 14px 18px;
+  margin-bottom: 20px;
+
+  border: 1px solid transparent;
+  border-left-width: 4px;
+  border-radius: 10px;
+
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.kho-alert-success {
+  color: #23744e;
+  background: #edf6ea;
+
+  border-color: #c5dfbd;
+  border-left-color: #579466;
+}
+
+.kho-alert-error {
+  color: #ad382e;
+  background: #fff0ed;
+
+  border-color: #efcbc4;
+  border-left-color: #bd392c;
+}
+
+.kho-alert-warning {
+  color: #98732d;
+  background: #fdf6e5;
+
+  border-color: #ebddbb;
+  border-left-color: #d8a43d;
+}
+
+.kho-text-danger {
+  display: block;
+  margin-top: 5px;
+
+  color: #bd392c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* =====================================================
+   TỔNG TIỀN VÀ TỔNG NGUYÊN LIỆU
+===================================================== */
+
+.kho-total {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  padding: 23px;
+  margin-top: 24px;
+
+  background: linear-gradient(
+    115deg,
+    #205b40,
+    #103f2d
+  );
+
+  border: 1px solid #296a4b;
+  border-bottom: 3px solid #d8a43d;
+  border-radius: 13px;
+}
+
+.kho-total::after {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+
+  width: 200px;
+  height: 200px;
+
+  right: -50px;
+  top: -100px;
+
+  border: 1px solid #ffffff25;
+  border-radius: 50%;
+}
+
+.kho-total span {
+  color: #dce8dd;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kho-total strong {
+  color: #edc675;
+
+  font-size: 28px;
+  font-weight: 800;
+
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   MODAL
+===================================================== */
+
+.kho-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(10, 35, 22, .58);
+  backdrop-filter: blur(4px);
+}
+
+.kho-modal {
+  position: relative;
+
+  width: 100%;
+  max-width: 500px;
+  max-height: 92vh;
+
+  overflow-y: auto;
+
+  padding: 28px;
+
+  background: white;
+
+  border: 1px solid #e1e7db;
+  border-top: 4px solid #d8a43d;
+  border-radius: 19px;
+
+  box-shadow: 0 20px 70px
+    rgba(10, 35, 22, .25);
+}
+
+.kho-modal-large {
+  max-width: 1000px;
+}
+
+.kho-modal h2 {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e1e7db;
+}
+
+.kho-modal > p {
+  color: #41624b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.kho-modal .kho-table-scroll {
+  max-height: 380px;
+}
+
+.kho-modal .kho-table {
+  min-width: 500px;
+}
+
+.kho-detail-info {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 10px 20px;
+
+  padding: 20px;
+  margin-bottom: 22px;
+
+  background: #f5f8f2;
+  border: 1px solid #e1e7db;
+  border-radius: 12px;
+}
+
+.kho-detail-info p {
+  margin: 0;
+
+  color: #41624b;
+
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   RESPONSIVE TABLET
+===================================================== */
+
+@media (max-width: 1100px) {
+
+  .kho-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .kho-tabs {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .kho-tab {
+    flex-shrink: 0;
+  }
+
+  .kho-hero-content {
+    padding: 24px;
+  }
+
+  .kho-stat {
+    padding: 18px;
+  }
+
+  .kho-panel {
+    padding: 20px;
+  }
+}
+
+/* =====================================================
+   RESPONSIVE MOBILE
+===================================================== */
+
+@media (max-width: 600px) {
+
+  .kho-page {
+    padding: 0 12px 25px;
+  }
+
+  .kho-header {
+    min-height: 60px;
+
+    margin: 0 -12px 13px;
+    padding: 12px 15px;
+  }
+
+  .kho-brand strong {
+    font-size: 19px;
+  }
+
+  .kho-brand small {
+    font-size: 10px;
+  }
+
+  .kho-back-button {
+    min-height: 35px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .kho-hero {
+    min-height: 0;
+
+    margin-bottom: 13px;
+    border-radius: 15px;
+  }
+
+  .kho-hero-content {
+    width: 100%;
+    padding: 20px 16px;
+  }
+
+  .kho-hero h1 {
+    font-size: 27px;
+  }
+
+  .kho-hero p {
+    font-size: 12px;
+  }
+
+  .kho-hero-content > small {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .kho-hero-art {
+    display: none;
+  }
+
+  .kho-branch {
+    font-size: 10px;
+  }
+
+  .kho-tabs {
+    gap: 5px;
+    margin-bottom: 15px;
+    padding: 5px;
+  }
+
+  .kho-tab {
+    flex: 0 0 auto;
+
+    min-height: 38px;
+    padding: 9px 12px;
+
+    font-size: 11px;
+  }
+
+  .kho-stats {
+    gap: 9px;
+    margin-bottom: 17px;
+  }
+
+  .kho-stat {
+    grid-template-columns:
+      34px minmax(0, 1fr);
+
+    column-gap: 9px;
+
+    min-height: 88px;
+    padding: 12px;
+
+    border-radius: 12px;
+  }
+
+  .kho-stat::before {
+    width: 34px;
+    height: 34px;
+
+    font-size: 19px;
+    border-radius: 9px;
+  }
+
+  .kho-stat > span {
+    font-size: 10px;
+  }
+
+  .kho-stat > strong {
+    font-size: 23px;
+  }
+
+  .kho-panel {
+    padding: 14px;
+    border-radius: 13px;
+  }
+
+  .kho-panel h2,
+  .kho-modal h2 {
+    font-size: 19px;
+  }
+
+  .kho-panel h3 {
+    font-size: 15px;
+  }
+
+  .kho-section-heading {
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  .kho-filters {
+    flex-direction: column;
+    align-items: stretch;
+
+    padding: 9px;
+    gap: 8px;
+  }
+
+  .kho-filters input {
+    flex: auto;
+    width: 100%;
+  }
+
+  .kho-filters select {
+    width: 100%;
+  }
+
+  .kho-form-grid {
+    grid-template-columns: 1fr;
+
+    padding: 14px;
+    gap: 16px;
+  }
+
+  .kho-table {
+    font-size: 12px;
+  }
+
+  .kho-table th,
+  .kho-table td {
+    padding: 12px;
+  }
+
+  .kho-btn {
+    min-height: 39px;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .kho-total {
+    padding: 17px;
+  }
+
+  .kho-total span {
+    font-size: 12px;
+  }
+
+  .kho-total strong {
+    font-size: 21px;
+  }
+
+  .kho-actions {
+    gap: 8px;
+  }
+
+  .kho-actions > button {
+    flex: 1;
+    white-space: normal;
+  }
+
+  .kho-modal-overlay {
+    padding: 12px;
+  }
+
+  .kho-modal {
+    padding: 19px;
+  }
+
+  .kho-detail-info {
+    grid-template-columns: 1fr;
+    padding: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kho-page * {
+    transition: none !important;
+  }
+}

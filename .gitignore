@@ -1,0 +1,48 @@
+node_modules/
+**/node_modules/
+bin/
+obj/
+**/bin/
+**/obj/
+dist/
+build/
+.vs/
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.*.Development.json
+*.log
+*.zip
+*.rar
+# SQL Server database files - DO NOT UPLOAD
+database/*.mdf
+database/*.ldf
+database/*.bak
+database/*.ndf
+
+# Private configuration
+**/appsettings.json
+**/appsettings.Development.json
+
+# SQL Server files
+database/*.mdf
+database/*.ldf
+database/*.bak
+database/*.ndf
+
+
+# Private employee data
+**/PrivateStorage/
+
+# Downloaded webpage resources
+**/*_files/
+
+# Database files
+*.mdf
+*.ldf
+*.bak
+*.ndf
+

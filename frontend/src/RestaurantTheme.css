@@ -1,0 +1,285 @@
+
+/* ==========================================
+   RESTOREVENUE AI — GLOBAL THEME
+========================================== */
+
+:root {
+  --rr-primary: #155738;
+  --rr-primary-dark: #103f2d;
+  --rr-accent: #d8a43d;
+  --rr-background: #faf7ef;
+  --rr-surface: #ffffff;
+  --rr-border: #e5e4d8;
+  --rr-text: #173b2b;
+  --rr-muted: #68786f;
+}
+
+body {
+  margin: 0;
+
+  background: var(--rr-background);
+
+  font-family:
+    "Segoe UI",
+    Arial,
+    sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+}
+
+/* NỀN CÁC TRANG */
+
+.ma-page {
+  color: var(--rr-text);
+
+  background: linear-gradient(
+    145deg,
+    #fffdf7,
+    #f8f4e9
+  );
+}
+
+/* TIÊU ĐỀ */
+
+.ma-heading h1 {
+  color: #103f2d;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.ma-heading p {
+  color: var(--rr-muted);
+  line-height: 1.7;
+}
+
+.ma-heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e5dec9;
+}
+
+/* PANEL */
+
+.ma-page .ma-panel {
+  background: #ffffff;
+
+  border: 1px solid #e4e4d9;
+  border-radius: 17px;
+
+  box-shadow:
+    0 5px 20px rgba(62, 75, 45, 0.045);
+}
+
+.ma-page .ma-panel h2 {
+  color: var(--rr-primary-dark);
+  font-weight: 750;
+  letter-spacing: -0.4px;
+}
+
+/* NÚT CHÍNH */
+
+.ma-page .ma-primary {
+  color: #ffffff;
+
+  background: linear-gradient(
+    120deg,
+    #23744e,
+    #155738
+  );
+
+  border-radius: 9px;
+
+  box-shadow:
+    0 3px 8px rgba(21, 87, 56, 0.12);
+}
+
+.ma-page .ma-primary:hover:not(:disabled) {
+  background: #103f2d;
+}
+
+.ma-page .ma-outline {
+  border-color: #cfded0;
+  border-radius: 9px;
+
+  background: #ffffff;
+  color: #155738;
+}
+
+.ma-page .ma-outline:hover:not(:disabled) {
+  background: #edf5eb;
+}
+
+/* INPUT VÀ SELECT */
+
+.ma-page .ma-field input,
+.ma-page .ma-field select,
+.ma-page .ma-field textarea,
+.ma-page .ma-filters input,
+.ma-page .ma-filters select {
+  border: 1px solid #d6dfd4;
+  border-radius: 9px;
+
+  background: #fcfdfb;
+  color: #214d36;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.ma-page .ma-field input:focus,
+.ma-page .ma-field select:focus,
+.ma-page .ma-field textarea:focus {
+  border-color: #518461;
+
+  outline: none;
+
+  box-shadow:
+    0 0 0 3px rgba(35, 116, 78, 0.09);
+}
+
+/* THẺ THỐNG KÊ */
+
+.ma-page .dt-stat {
+  border: 1px solid #e0e7db;
+  border-radius: 15px;
+
+  background: linear-gradient(
+    145deg,
+    #ffffff,
+    #fcfdf8
+  );
+
+  box-shadow:
+    0 5px 15px rgba(35, 78, 40, 0.045);
+}
+
+.ma-page .dt-stat strong {
+  color: #155738;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.ma-page .dt-stat span {
+  color: #6b786d;
+}
+
+/* BẢNG DỮ LIỆU */
+
+.ma-page .ma-table-wrapper {
+  border-radius: 12px;
+  border: 1px solid #e5e9de;
+}
+
+.ma-page .ma-table {
+  border-collapse: collapse;
+}
+
+.ma-page .ma-table thead th {
+  background: #edf3e9;
+  color: #24543c;
+
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ma-page .ma-table tbody td {
+  border-bottom: 1px solid #eef0e8;
+}
+
+.ma-page .ma-table tbody tr:nth-child(even) {
+  background: #fafbf8;
+}
+
+.ma-page .ma-table tbody tr:hover {
+  background: #f0f6ed;
+}
+
+/* BANNER AI VÀ BOM */
+
+.ma-page .ai-banner,
+.ma-page .dmnl-banner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  background: linear-gradient(
+    105deg,
+    #103f2d,
+    #23744e
+  );
+
+  border-radius: 18px;
+  border-bottom: 3px solid #d4ad61;
+
+  box-shadow:
+    0 8px 20px rgba(16, 63, 45, 0.12);
+}
+
+.ma-page .ai-banner::after,
+.ma-page .dmnl-banner::after {
+  content: "";
+
+  position: absolute;
+  right: -30px;
+  top: -60px;
+
+  width: 270px;
+  height: 270px;
+
+  border: 1px solid
+    rgba(233, 209, 147, 0.25);
+
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 0 35px rgba(255, 255, 255, 0.025),
+    0 0 0 70px rgba(255, 255, 255, 0.02);
+
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* MODAL */
+
+.ma-page .ma-modal {
+  border-radius: 18px;
+
+  box-shadow:
+    0 20px 70px rgba(14, 45, 29, 0.25);
+}
+
+.ma-page .ma-modal-overlay {
+  background: rgba(12, 36, 23, 0.45);
+
+  backdrop-filter: blur(3px);
+}
+
+/* CẢNH BÁO */
+
+.ma-page .ai-warning,
+.ma-page .dmnl-warning {
+  border: 1px solid #ecd39d;
+  border-radius: 10px;
+
+  background: #fff5dc;
+  color: #94621e;
+}
+
+/* SCROLLBAR */
+
+.ma-page ::-webkit-scrollbar,
+.rr-dashboard ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.ma-page ::-webkit-scrollbar-thumb,
+.rr-dashboard ::-webkit-scrollbar-thumb {
+  background: #bacbb9;
+  border-radius: 10px;
+}
+
+.ma-page ::-webkit-scrollbar-track,
+.rr-dashboard ::-webkit-scrollbar-track {
+  background: #f3f4ed;
+}

@@ -1,0 +1,1083 @@
+
+/* ==========================================
+   RESTOREVENUE AI — DASHBOARD THEME
+========================================== */
+
+.rr-dashboard {
+  --rr-green: #103f2d;
+  --rr-green-light: #23744e;
+  --rr-gold: #d8a43d;
+  --rr-cream: #faf5ea;
+  --rr-text: #173b2b;
+  --rr-muted: #68736b;
+
+  min-height: 100vh;
+  width: 100%;
+  color: var(--rr-text);
+
+  background:
+    radial-gradient(
+      ellipse at bottom left,
+      #f0dfbc 0%,
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at top right,
+      #f4e6c8 0%,
+      transparent 40%
+    ),
+    #faf7f0;
+
+  font-family: "Segoe UI", Arial, sans-serif;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+}
+
+.rr-dashboard *,
+.rr-dashboard *::before,
+.rr-dashboard *::after {
+  box-sizing: border-box;
+}
+
+.rr-dashboard button {
+  font-family: inherit;
+}
+
+.rr-dashboard button:focus-visible {
+  outline: 3px solid #d8a43d;
+  outline-offset: 4px;
+}
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.rr-header {
+  min-height: 78px;
+  padding: 12px clamp(22px, 4.2vw, 68px);
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+
+  background: linear-gradient(
+    115deg,
+    #174e36 0%,
+    #0f3e2b 50%,
+    #092c20 100%
+  );
+
+  color: #ffffff;
+  border-bottom: 2px solid #d7ab56;
+
+  box-shadow:
+    0 4px 18px rgba(22, 55, 37, 0.12);
+
+  z-index: 10;
+}
+
+.rr-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.rr-brand-icon {
+  color: #f2d18d;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.rr-brand-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rr-brand-title {
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  white-space: nowrap;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.rr-brand-title span {
+  color: #ecc16b;
+}
+
+.rr-header-divider {
+  height: 32px;
+  width: 1px;
+  background: rgba(255, 230, 175, 0.38);
+}
+
+.rr-brand-description {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e6eae3;
+  max-width: 340px;
+}
+
+.rr-header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.rr-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rr-avatar {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #3b7457;
+  color: #ffffff;
+  border: 2px solid #eed08c;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.rr-avatar svg {
+  width: 28px;
+  height: 28px;
+  margin-top: 4px;
+}
+
+.rr-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rr-account-info strong {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rr-account-info span {
+  color: #e4d5b6;
+  font-size: 12px;
+}
+
+.rr-logout {
+  border: 1px solid #e4bc69;
+  background: transparent;
+  color: #ffe1a1;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+
+  padding: 12px 17px;
+  border-radius: 12px;
+
+  font-weight: 700;
+  font-size: 14px;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rr-logout svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rr-logout:hover {
+  background: #e8bd67;
+  color: #103f2d;
+}
+
+/* ==========================================
+   HERO BANNER - DAU TRANG
+========================================== */
+
+.rr-hero {
+  width: 100%;
+  min-height: 238px;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: linear-gradient(
+    100deg,
+    #fffdf8 0%,
+    #fbf2e2 60%,
+    #e7d4ad 100%
+  );
+}
+
+.rr-hero-photo {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+
+  width: 51%;
+
+  background-image: url("/images/dashboard-hero.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+
+  border-left: 5px solid #e6c17a;
+  border-bottom-left-radius: 180px;
+  border-top-left-radius: 180px;
+
+  z-index: -1;
+}
+
+.rr-hero-decoration {
+  width: 490px;
+  height: 490px;
+
+  position: absolute;
+  left: -260px;
+  bottom: -400px;
+
+  border: 2px solid #dcc28b;
+  border-radius: 50%;
+  background: rgba(235, 213, 171, 0.2);
+
+  z-index: -1;
+}
+
+.rr-hero-content {
+  width: 55%;
+
+  padding:
+    30px
+    20px
+    32px
+    clamp(25px, 6vw, 100px);
+
+  position: relative;
+  z-index: 1;
+}
+
+.rr-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9d7b39;
+  letter-spacing: 2.8px;
+  margin-bottom: 12px;
+}
+
+.rr-hero-content h1 {
+  margin: 0 0 16px;
+  font-size: clamp(28px, 3.3vw, 52px);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -1.8px;
+  color: #103f2d;
+}
+
+.rr-hero-content h1 span {
+  color: #1b5038;
+  text-decoration-line: underline;
+  text-decoration-color: #d6a74d;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
+  overflow-wrap: anywhere;
+}
+
+.rr-hero-content > p {
+  font-size: clamp(15px, 1.4vw, 19px);
+  line-height: 1.6;
+  margin: 0 0 24px;
+  color: #59645c;
+}
+
+.rr-hero-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 10px 16px;
+
+  border: 1px solid #efdfb7;
+  border-radius: 30px;
+  background: #f7ead0;
+  color: #5b5038;
+
+  max-width: 100%;
+}
+
+.rr-hero-message span {
+  color: #b58428;
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.rr-main {
+  width: 100%;
+  max-width: 1720px;
+
+  padding:
+    26px
+    clamp(20px, 3.2vw, 55px)
+    42px;
+
+  margin: 0 auto;
+  flex: 1;
+}
+
+.rr-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.rr-section-heading h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 750;
+  color: #154632;
+}
+
+.rr-section-heading p {
+  margin: 0;
+  font-size: 13px;
+  color: #778078;
+}
+
+.rr-role-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid #d5e3d5;
+
+  background: #eef5eb;
+  color: #356348;
+
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rr-role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #398557;
+}
+
+/* ==========================================
+   MENU GRID
+========================================== */
+
+.rr-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 19px;
+}
+
+/* ==========================================
+   MENU CARD
+========================================== */
+
+.rr-menu-card {
+  width: 100%;
+  min-width: 0;
+  min-height: 155px;
+
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 19px;
+
+  padding: 15px 18px 15px 15px;
+
+  border: 1px solid #eadfcf;
+  border-radius: 20px;
+
+  background: linear-gradient(
+    130deg,
+    #ffffff,
+    #fffcf7
+  );
+
+  box-shadow:
+    0 5px 16px rgba(96, 75, 35, 0.06),
+    0 1px 3px rgba(96, 75, 35, 0.03);
+
+  cursor: pointer;
+  text-align: left;
+
+  transition:
+    transform 0.23s ease,
+    box-shadow 0.23s ease,
+    border-color 0.23s ease;
+
+  overflow: hidden;
+}
+
+.rr-menu-card:hover {
+  transform: translateY(-5px);
+  border-color: #c8aa6e;
+
+  box-shadow:
+    0 14px 30px rgba(67, 78, 45, 0.11);
+}
+
+.rr-menu-card:active {
+  transform: translateY(-1px);
+}
+
+/* ==========================================
+   HINH MINH HOA
+========================================== */
+
+.rr-menu-image {
+  width: clamp(90px, 9vw, 140px);
+  aspect-ratio: 160 / 130;
+  flex-shrink: 0;
+
+  border-radius: 15px;
+
+  background-image: url("/images/dashboard-icons.webp");
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+  background-color: #f8efdc;
+
+  transition: transform 0.3s ease;
+}
+
+.rr-menu-card:hover .rr-menu-image {
+  transform: scale(1.035);
+}
+
+.rr-menu-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rr-menu-text h3 {
+  margin: 0 0 9px;
+
+  font-size: clamp(15px, 1.35vw, 21px);
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.4px;
+
+  color: #173c2b;
+}
+
+.rr-menu-text p {
+  margin: 0;
+  color: #677369;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.rr-menu-arrow {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  border-radius: 50%;
+  border: 1px solid #ebd7ad;
+
+  color: #b68730;
+  background: #fff8e9;
+
+  transition: all 0.2s ease;
+}
+
+.rr-menu-arrow svg {
+  width: 19px;
+  height: 19px;
+}
+
+.rr-menu-card:hover .rr-menu-arrow {
+  background: #154632;
+  color: white;
+  border-color: #154632;
+}
+
+/* ==========================================
+   CARD AI
+========================================== */
+
+.rr-ai-card {
+  background: linear-gradient(
+    135deg,
+    #f3f8ef,
+    #ffffff
+  );
+
+  border-color: #cfdfca;
+}
+
+.rr-ai-card .rr-menu-arrow {
+  border-color: #c8dbbf;
+  background: #eef7e9;
+  color: #397b3c;
+}
+
+.rr-ai-card .rr-menu-text {
+  padding-top: 10px;
+}
+
+.rr-ai-badge {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+
+  padding: 4px 12px;
+
+  color: #ffffff;
+
+  background: linear-gradient(
+    120deg,
+    #e4b956,
+    #b78625
+  );
+
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+
+  box-shadow:
+    0 2px 7px rgba(170, 119, 20, 0.2);
+}
+
+.rr-empty {
+  padding: 40px;
+  text-align: center;
+
+  background: #fff;
+  border: 1px solid #e8dfcf;
+  border-radius: 14px;
+
+  color: #65736a;
+}
+
+/* ==========================================
+   FOOTER - CHAN TRANG MOI
+========================================== */
+
+.rr-footer {
+  width: 100%;
+
+  display: grid;
+  grid-template-columns:
+    minmax(230px, 1fr)
+    auto
+    minmax(230px, 1fr);
+
+  align-items: center;
+  gap: 20px;
+
+  padding: 17px clamp(22px, 4.2vw, 68px);
+
+  border-top: 1px solid #e6d7b8;
+
+  background: linear-gradient(
+    105deg,
+    #f8f0df 0%,
+    #fbf7ee 52%,
+    #f5ecd9 100%
+  );
+}
+
+.rr-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.rr-footer-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  color: #b88a37;
+}
+
+.rr-footer-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rr-footer-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rr-footer strong {
+  color: #24543c;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.rr-footer-brand-text strong span {
+  color: #b88a37;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.rr-footer-brand-text > span,
+.rr-footer-center,
+.rr-footer-copyright {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #7c8378;
+  margin: 0;
+}
+
+.rr-footer-center {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.rr-footer-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #b88a37;
+}
+
+.rr-footer-copyright {
+  text-align: right;
+}
+
+/* ==========================================
+   RESPONSIVE - LAPTOP
+========================================== */
+
+@media (max-width: 1250px) {
+  .rr-brand-description,
+  .rr-header-divider {
+    display: none;
+  }
+
+  .rr-menu-card {
+    gap: 13px;
+    padding: 13px;
+  }
+
+  .rr-menu-image {
+    width: 100px;
+  }
+
+  .rr-menu-arrow {
+    width: 25px;
+    height: 25px;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE - TABLET
+========================================== */
+
+@media (max-width: 1050px) {
+  .rr-menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rr-menu-image {
+    width: 120px;
+  }
+
+  .rr-menu-text h3 {
+    font-size: 18px;
+  }
+
+  .rr-hero-content {
+    width: 60%;
+  }
+
+  .rr-hero-photo {
+    width: 48%;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE - FOOTER TABLET
+========================================== */
+
+@media (max-width: 900px) {
+  .rr-footer {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rr-footer-center {
+    display: none;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE - MOBILE
+========================================== */
+
+@media (max-width: 700px) {
+  .rr-header {
+    min-height: 66px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .rr-brand {
+    gap: 7px;
+  }
+
+  .rr-brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rr-brand-title {
+    font-size: 19px;
+  }
+
+  .rr-header-right {
+    gap: 10px;
+  }
+
+  .rr-account-info {
+    display: none;
+  }
+
+  .rr-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rr-avatar svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .rr-logout {
+    padding: 9px;
+  }
+
+  .rr-logout span {
+    display: none;
+  }
+
+  .rr-hero {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rr-hero-photo {
+    position: relative;
+    width: 100%;
+    height: 180px;
+
+    border-radius: 0;
+    border: 0;
+
+    order: 2;
+  }
+
+  .rr-hero-content {
+    width: 100%;
+    padding: 24px 20px;
+  }
+
+  .rr-hero-content h1 {
+    font-size: 33px;
+    letter-spacing: -1px;
+  }
+
+  .rr-hero-content p {
+    font-size: 15px;
+    margin-bottom: 17px;
+  }
+
+  .rr-hero-message {
+    font-size: 12px;
+    border-radius: 12px;
+  }
+
+  .rr-main {
+    padding: 22px 15px 32px;
+  }
+
+  .rr-menu-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .rr-menu-card {
+    min-height: 120px;
+    border-radius: 15px;
+    padding: 12px;
+  }
+
+  .rr-menu-image {
+    width: 96px;
+    border-radius: 11px;
+  }
+
+  .rr-menu-text h3 {
+    font-size: 17px;
+  }
+
+  .rr-menu-text p {
+    font-size: 12px;
+  }
+
+  .rr-section-heading h2 {
+    font-size: 19px;
+  }
+
+  .rr-section-heading p {
+    font-size: 12px;
+  }
+
+  .rr-role-label {
+    font-size: 10px;
+    padding: 6px 10px;
+  }
+
+  .rr-footer {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .rr-footer-brand {
+    justify-content: center;
+  }
+
+  .rr-footer-copyright {
+    text-align: center;
+  }
+}
+
+/* ==========================================
+   REDUCE MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-dashboard * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================
+   RESTOREVENUE AI - PREMIUM COLOR THEME
+========================================== */
+
+.cn-page {
+  --cn-green: #174c3a;
+  --cn-dark: #34483d;
+  --cn-gold: #c49a55;
+  --cn-cream: #f5f2e9;
+  --cn-border: #e5e6dc;
+  --cn-muted: #78857b;
+
+  background: #f5f2e9;
+  color: #34483d;
+}
+
+/* HEADER */
+.cn-header {
+  background: linear-gradient(110deg, #174c3a, #103729);
+  border-bottom: 2px solid #c49a55;
+}
+
+.cn-back {
+  color: #f0d6a4;
+  border-color: #c49a55;
+  border-radius: 10px;
+}
+
+.cn-back:hover:not(:disabled) {
+  background: #c49a55;
+  color: #174c3a;
+}
+
+/* MAIN */
+.cn-main {
+  background: #f5f2e9;
+}
+
+/* STATISTICS */
+.cn-stat {
+  background: #ffffff;
+  border-color: #e5e6dc;
+}
+
+.cn-stat-icon {
+  background: #e8ede5;
+  color: #174c3a;
+}
+
+.cn-stat.gold .cn-stat-icon {
+  background: #f5edda;
+  color: #a27c3e;
+}
+
+/* BUTTONS */
+.cn-btn-primary {
+  background: #174c3a;
+  border-color: #174c3a;
+}
+
+.cn-btn-primary:hover:not(:disabled) {
+  background: #103729;
+}
+
+/* SEARCH AND FILTER */
+.cn-filters {
+  background: #f5f7f2;
+  border-color: #e5e6dc;
+}
+
+.cn-page input,
+.cn-page select,
+.cn-page textarea,
+.cn-search {
+  background: #ffffff;
+  border-color: #e0e5dc;
+  color: #34483d;
+}
+
+.cn-search:focus-within,
+.cn-page input:focus,
+.cn-page select:focus,
+.cn-page textarea:focus {
+  border-color: #73947e;
+}
+
+/* FILTER TABS */
+.cn-filter-tabs button.active {
+  background: #174c3a;
+  border-color: #174c3a;
+}
+
+/* BRANCH CARDS */
+.cn-branch-card {
+  background: #ffffff;
+  border-color: #e5e6dc;
+}
+
+.cn-card-banner {
+  background: linear-gradient(120deg, #e8ede5, #f5f7f1);
+  border-color: #e0e7dc;
+}
+
+.cn-card-banner::before {
+  background: #d4e0d1;
+}
+
+.cn-store-icon {
+  color: #174c3a;
+  background: #ffffff;
+}
+
+.cn-card-label {
+  color: #a17d43;
+}
+
+.cn-card-content h3 {
+  color: #34483d;
+}
+
+.cn-info-icon {
+  background: #e8ede5;
+  color: #54735d;
+}
+
+/* TABLE */
+.cn-table th {
+  background: #174c3a;
+}
+
+.cn-table tbody tr:nth-child(even) td {
+  background: #f7f8f4;
+}
+
+.cn-table tbody tr:hover td {
+  background: #e8ede5;
+}
+
+/* MODAL */
+.cn-modal-header {
+  background: linear-gradient(110deg, #174c3a, #103729);
+  border-bottom-color: #c49a55;
+}
+
+.cn-modal-heading > span {
+  color: #e8c987;
+}
+
+.cn-modal {
+  border-color: #e5e6dc;
+}
+
+/* FOOTER */
+.cn-footer {
+  border-color: #e0dfd3;
+  color: #78857b;
+}
+
+.cn-footer strong {
+  color: #174c3a;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .cn-page {
+    background: #f5f2e9;
+  }
+
+  .cn-panel {
+    background: #ffffff;
+  }
+
+  .cn-branch-card {
+    border-radius: 14px;
+  }
+}

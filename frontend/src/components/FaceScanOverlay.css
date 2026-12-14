@@ -1,0 +1,150 @@
+.face-ai-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+
+  pointer-events: none;
+  overflow: hidden;
+
+  --face-ai-color: #f87171;
+}
+
+.face-ai-overlay.valid {
+  --face-ai-color: #4ade80;
+}
+
+.face-ai-svg {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+}
+
+.face-ai-header {
+  position: absolute;
+  z-index: 2;
+
+  top: 14px;
+  right: 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 9px 12px;
+
+  background: rgba(9, 30, 22, .88);
+  color: var(--face-ai-color);
+
+  border: 1px solid var(--face-ai-color);
+  border-radius: 7px;
+
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .8px;
+}
+
+.face-ai-indicator {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+  background: var(--face-ai-color);
+
+  box-shadow: 0 0 10px var(--face-ai-color);
+
+  animation: face-ai-pulse 1.5s infinite;
+}
+
+.face-ai-status {
+  position: absolute;
+
+  bottom: 13px;
+  left: 13px;
+  right: 13px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 13px;
+
+  background: rgba(9, 30, 22, .88);
+
+  border: 1px solid var(--face-ai-color);
+  border-radius: 10px;
+
+  text-align: center;
+}
+
+.face-ai-status strong {
+  font-size: 14px;
+  color: var(--face-ai-color);
+}
+
+.face-ai-status small {
+  font-size: 11px;
+  color: #d2e0d7;
+  line-height: 1.5;
+}
+
+.cc-camera-frame:has(.face-ai-overlay.valid) {
+  border-color: #4ade80;
+
+  box-shadow: 0 0 20px
+    rgba(74, 222, 128, .16);
+}
+
+.cc-camera-frame:has(.face-ai-overlay.invalid) {
+  border-color: #f87171;
+}
+
+.cc-countdown {
+  z-index: 3;
+  pointer-events: none;
+}
+
+@keyframes face-ai-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .35;
+  }
+}
+
+@media (max-width: 600px) {
+  .face-ai-header {
+    top: 8px;
+    right: 8px;
+
+    padding: 6px 8px;
+    font-size: 8px;
+  }
+
+  .face-ai-status {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+
+    padding: 9px;
+  }
+
+  .face-ai-status strong {
+    font-size: 12px;
+  }
+
+  .face-ai-status small {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face-ai-indicator {
+    animation: none;
+  }
+}

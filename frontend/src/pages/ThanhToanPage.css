@@ -2128,3 +2128,9 @@
     transition: none !important;
   }
 }
+
+/* VNPAY */
+.rrp-method-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rrp-vnpay-panel, .rrp-vnpay-status { border: 1px solid #b58a46; border-radius: 12px; background: #faf6ec; color: #0f3d2e; padding: 14px; }
+.rrp-vnpay-status { margin-bottom: 16px; }
+@media (max-width: 480px) { .rrp-method-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

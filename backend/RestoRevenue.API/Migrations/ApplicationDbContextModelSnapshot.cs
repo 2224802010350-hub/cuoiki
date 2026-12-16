@@ -100,6 +100,10 @@ namespace RestoRevenue.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaCa"));
 
+                    b.Property<string>("GhiChuChenhLech")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<int>("MaChiNhanh")
                         .HasColumnType("int");
 
@@ -542,6 +546,122 @@ namespace RestoRevenue.API.Migrations
                     b.ToTable("DonHangs");
                 });
 
+            modelBuilder.Entity("RestoRevenue.API.Models.GiaoDichVnPay", b =>
+                {
+                    b.Property<int>("MaGiaoDich")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaGiaoDich"));
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LoaiThe")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("MaCa")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaChiNhanh")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaDonHang")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaGiaoDichNganHang")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MaGiaoDichVnpay")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("MaHoaDon")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaNganHang")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("MaNhanVien")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaPhanHoi")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("MaThamChieu")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NoiDungThanhToan")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<decimal>("SoTien")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ThoiGianCapNhat")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ThoiGianHetHan")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianNhanIpn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianThanhToan")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("ChoThanhToan");
+
+                    b.Property<string>("TrangThaiGiaoDich")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("MaGiaoDich");
+
+                    b.HasIndex("MaCa");
+
+                    b.HasIndex("MaDonHang")
+                        .IsUnique()
+                        .HasFilter("[TrangThai] IN ('ChoThanhToan', 'CanDoiSoat')");
+
+                    b.HasIndex("MaGiaoDichVnpay")
+                        .IsUnique()
+                        .HasFilter("[MaGiaoDichVnpay] IS NOT NULL AND [TrangThai] = 'ThanhCong'");
+
+                    b.HasIndex("MaHoaDon")
+                        .IsUnique()
+                        .HasFilter("[MaHoaDon] IS NOT NULL");
+
+                    b.HasIndex("MaNhanVien");
+
+                    b.HasIndex("MaThamChieu")
+                        .IsUnique();
+
+                    b.HasIndex("MaChiNhanh", "ThoiGianTao");
+
+                    b.HasIndex("MaDonHang", "TrangThai");
+
+                    b.HasIndex("TrangThai", "ThoiGianHetHan");
+
+                    b.ToTable("GiaoDichVnPays", (string)null);
+                });
+
             modelBuilder.Entity("RestoRevenue.API.Models.HoaDon", b =>
                 {
                     b.Property<int>("MaHoaDon")
@@ -868,7 +988,10 @@ namespace RestoRevenue.API.Migrations
                     b.Property<int>("MaNhaCungCap")
                         .HasColumnType("int");
 
-                    b.Property<int>("MaNhanVien")
+                    b.Property<int?>("MaNhanVien")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaTaiKhoanNguoiTao")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("NgayNhap")
@@ -889,6 +1012,8 @@ namespace RestoRevenue.API.Migrations
                     b.HasIndex("MaNhaCungCap");
 
                     b.HasIndex("MaNhanVien");
+
+                    b.HasIndex("MaTaiKhoanNguoiTao");
 
                     b.ToTable("PhieuNhaps");
                 });
@@ -913,7 +1038,10 @@ namespace RestoRevenue.API.Migrations
                     b.Property<int>("MaChiNhanh")
                         .HasColumnType("int");
 
-                    b.Property<int>("MaNhanVien")
+                    b.Property<int?>("MaNhanVien")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaTaiKhoanNguoiTao")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("NgayXuat")
@@ -929,6 +1057,8 @@ namespace RestoRevenue.API.Migrations
                     b.HasIndex("MaChiNhanh");
 
                     b.HasIndex("MaNhanVien");
+
+                    b.HasIndex("MaTaiKhoanNguoiTao");
 
                     b.ToTable("PhieuXuats");
                 });
@@ -1298,6 +1428,48 @@ namespace RestoRevenue.API.Migrations
                     b.Navigation("NhanVien");
                 });
 
+            modelBuilder.Entity("RestoRevenue.API.Models.GiaoDichVnPay", b =>
+                {
+                    b.HasOne("RestoRevenue.API.Models.CaLam", "CaLam")
+                        .WithMany()
+                        .HasForeignKey("MaCa")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RestoRevenue.API.Models.ChiNhanh", "ChiNhanh")
+                        .WithMany()
+                        .HasForeignKey("MaChiNhanh")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RestoRevenue.API.Models.DonHang", "DonHang")
+                        .WithMany()
+                        .HasForeignKey("MaDonHang")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RestoRevenue.API.Models.HoaDon", "HoaDon")
+                        .WithMany()
+                        .HasForeignKey("MaHoaDon")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RestoRevenue.API.Models.NhanVien", "NhanVien")
+                        .WithMany()
+                        .HasForeignKey("MaNhanVien")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CaLam");
+
+                    b.Navigation("ChiNhanh");
+
+                    b.Navigation("DonHang");
+
+                    b.Navigation("HoaDon");
+
+                    b.Navigation("NhanVien");
+                });
+
             modelBuilder.Entity("RestoRevenue.API.Models.HoaDon", b =>
                 {
                     b.HasOne("RestoRevenue.API.Models.CaLam", "CaLam")
@@ -1427,14 +1599,19 @@ namespace RestoRevenue.API.Migrations
                     b.HasOne("RestoRevenue.API.Models.NhanVien", "NhanVien")
                         .WithMany()
                         .HasForeignKey("MaNhanVien")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RestoRevenue.API.Models.TaiKhoan", "TaiKhoanNguoiTao")
+                        .WithMany()
+                        .HasForeignKey("MaTaiKhoanNguoiTao");
 
                     b.Navigation("ChiNhanh");
 
                     b.Navigation("NhaCungCap");
 
                     b.Navigation("NhanVien");
+
+                    b.Navigation("TaiKhoanNguoiTao");
                 });
 
             modelBuilder.Entity("RestoRevenue.API.Models.PhieuXuat", b =>
@@ -1448,12 +1625,17 @@ namespace RestoRevenue.API.Migrations
                     b.HasOne("RestoRevenue.API.Models.NhanVien", "NhanVien")
                         .WithMany()
                         .HasForeignKey("MaNhanVien")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RestoRevenue.API.Models.TaiKhoan", "TaiKhoanNguoiTao")
+                        .WithMany()
+                        .HasForeignKey("MaTaiKhoanNguoiTao");
 
                     b.Navigation("ChiNhanh");
 
                     b.Navigation("NhanVien");
+
+                    b.Navigation("TaiKhoanNguoiTao");
                 });
 
             modelBuilder.Entity("RestoRevenue.API.Models.TonKho", b =>

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -5,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using RestoRevenue.API.Data;
 using RestoRevenue.API.DTOs;
 using RestoRevenue.API.Models;
-using System.Data;
 
 namespace RestoRevenue.API.Controllers
 {
@@ -16,78 +16,127 @@ namespace RestoRevenue.API.Controllers
     {
         private readonly ApplicationDbContext _context;
 
-        public PhieuXuatController(ApplicationDbContext context)
+        public PhieuXuatController(
+            ApplicationDbContext context)
         {
             _context = context;
         }
 
-        // =====================================================
-        // LẤY NHÂN VIÊN ĐANG ĐĂNG NHẬP
-        // =====================================================
-
-        private async Task<NhanVien?> LayNhanVienDangNhap()
+        private int? LayMaTaiKhoan()
         {
             var claim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
-            if (!int.TryParse(claim, out var maTaiKhoan))
-            {
-                return null;
-            }
-
-            return await _context.NhanViens
-                .Include(n => n.ChiNhanh)
-                .FirstOrDefaultAsync(n =>
-                    n.MaTaiKhoan == maTaiKhoan);
+            return int.TryParse(claim, out var id)
+                ? id
+                : null;
         }
 
-        // =====================================================
-        // KIỂM TRA QUYỀN TRUY CẬP CHI NHÁNH
-        // =====================================================
+        private async Task<TaiKhoan?>
+            LayTaiKhoanDangNhap()
+        {
+            var id = LayMaTaiKhoan();
+
+            if (!id.HasValue)
+                return null;
+
+            return await _context.TaiKhoans
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t =>
+                    t.MaTaiKhoan == id.Value &&
+                    t.TrangThai);
+        }
+
+        private async Task<NhanVien?>
+            LayNhanVienDangNhap()
+        {
+            var id = LayMaTaiKhoan();
+
+            if (!id.HasValue)
+                return null;
+
+            return await _context.NhanViens
+                .AsNoTracking()
+                .Include(n => n.ChiNhanh)
+                .FirstOrDefaultAsync(n =>
+                    n.MaTaiKhoan == id.Value &&
+                    n.TrangThai);
+        }
+
+        // ======================================
+        // PHÂN QUYỀN
+        // ======================================
 
         private async Task<bool> CoQuyenChiNhanh(
             int maChiNhanh)
         {
-            if (User.IsInRole("ChuQuan"))
+            var taiKhoan =
+                await LayTaiKhoanDangNhap();
+
+            if (taiKhoan == null)
+                return false;
+
+            if (
+                taiKhoan.VaiTro == "ChuQuan" &&
+                User.IsInRole("ChuQuan")
+            )
             {
                 return true;
             }
 
-            var nhanVien = await LayNhanVienDangNhap();
+            if (
+                taiKhoan.VaiTro != "QuanLyChiNhanh" ||
+                !User.IsInRole("QuanLyChiNhanh")
+            )
+            {
+                return false;
+            }
+
+            var nhanVien =
+                await LayNhanVienDangNhap();
 
             return nhanVien != null &&
-                   nhanVien.TrangThai &&
-                   nhanVien.MaChiNhanh == maChiNhanh;
+                   nhanVien.MaChiNhanh == maChiNhanh &&
+                   nhanVien.ChiNhanh != null &&
+                   nhanVien.ChiNhanh.TrangThai;
         }
 
-        // =====================================================
-        // TẠO PHIẾU XUẤT + TRỪ TỒN KHO
-        // POST: api/PhieuXuat
-        // =====================================================
+        // ======================================
+        // TẠO PHIẾU XUẤT
+        // ======================================
 
         [HttpPost]
         public async Task<IActionResult> Create(
-            [FromBody] TaoPhieuXuatDTO dto)
+            [FromBody] TaoPhieuXuatDTO dto,
+            [FromQuery] int? maChiNhanh = null)
         {
-            var nhanVien = await LayNhanVienDangNhap();
+            var taiKhoan =
+                await LayTaiKhoanDangNhap();
 
-            if (nhanVien == null || !nhanVien.TrangThai)
+            if (taiKhoan == null)
+                return Forbid();
+
+            var nhanVien =
+                await LayNhanVienDangNhap();
+
+            var chiNhanhXuat =
+                maChiNhanh ??
+                nhanVien?.MaChiNhanh;
+
+            if (!chiNhanhXuat.HasValue ||
+                chiNhanhXuat.Value <= 0)
             {
                 return BadRequest(new
                 {
                     message =
-                        "Tài khoản chưa được gắn với nhân viên hoạt động."
+                        "Vui lòng chọn chi nhánh xuất kho."
                 });
             }
 
-            if (nhanVien.ChiNhanh == null ||
-                !nhanVien.ChiNhanh.TrangThai)
+            if (!await CoQuyenChiNhanh(
+                chiNhanhXuat.Value))
             {
-                return BadRequest(new
-                {
-                    message =
-                        "Chi nhánh không tồn tại hoặc đã ngừng hoạt động."
-                });
+                return Forbid();
             }
 
             if (string.IsNullOrWhiteSpace(
@@ -96,7 +145,7 @@ namespace RestoRevenue.API.Controllers
                 return BadRequest(new
                 {
                     message =
-                        "Lý do xuất không được để trống."
+                        "Vui lòng nhập lý do xuất kho."
                 });
             }
 
@@ -106,7 +155,7 @@ namespace RestoRevenue.API.Controllers
                 return BadRequest(new
                 {
                     message =
-                        "Phiếu xuất phải có ít nhất một nguyên liệu."
+                        "Phiếu xuất chưa có nguyên liệu."
                 });
             }
 
@@ -117,35 +166,68 @@ namespace RestoRevenue.API.Controllers
                 return BadRequest(new
                 {
                     message =
-                        "Một nguyên liệu không được xuất hiện nhiều lần trong phiếu xuất."
+                        "Nguyên liệu trong phiếu xuất bị trùng."
                 });
             }
 
             await using var transaction =
-    await _context.Database
-        .BeginTransactionAsync(
-            IsolationLevel.Serializable);
+                await _context.Database
+                    .BeginTransactionAsync(
+                        IsolationLevel.Serializable);
 
             try
             {
-                // Kiểm tra toàn bộ trước khi trừ tồn
+                var chiNhanhHopLe =
+                    await _context.ChiNhanhs
+                        .AnyAsync(c =>
+                            c.MaChiNhanh ==
+                                chiNhanhXuat.Value &&
+                            c.TrangThai);
+
+                if (!chiNhanhHopLe)
+                {
+                    return BadRequest(new
+                    {
+                        message =
+                            "Chi nhánh không hoạt động."
+                    });
+                }
+
+                var danhSachTon =
+                    new List<(
+                        ChiTietXuatKhoDTO Item,
+                        TonKho Ton
+                    )>();
+
+                // ==================================
+                // KIỂM TRA TỒN KHO
+                // ==================================
+
                 foreach (var item in dto.ChiTiet)
                 {
-                    var nguyenLieu =
-                        await _context.NguyenLieus
-                            .FirstOrDefaultAsync(n =>
-                                n.MaNguyenLieu ==
-                                item.MaNguyenLieu);
-
-                    if (nguyenLieu == null ||
-                        !nguyenLieu.TrangThai)
+                    if (item.SoLuong < 0.01m)
                     {
-                        await transaction.RollbackAsync();
-
                         return BadRequest(new
                         {
                             message =
-                                $"Nguyên liệu mã {item.MaNguyenLieu} không tồn tại hoặc đã ngừng hoạt động."
+                                "Số lượng xuất không hợp lệ."
+                        });
+                    }
+
+                    var nguyenLieu =
+                        await _context.NguyenLieus
+                            .AsNoTracking()
+                            .FirstOrDefaultAsync(n =>
+                                n.MaNguyenLieu ==
+                                    item.MaNguyenLieu &&
+                                n.TrangThai);
+
+                    if (nguyenLieu == null)
+                    {
+                        return BadRequest(new
+                        {
+                            message =
+                                "Nguyên liệu không hoạt động."
                         });
                     }
 
@@ -155,42 +237,55 @@ namespace RestoRevenue.API.Controllers
                                 t.MaNguyenLieu ==
                                     item.MaNguyenLieu &&
                                 t.MaChiNhanh ==
-                                    nhanVien.MaChiNhanh);
+                                    chiNhanhXuat.Value);
 
                     if (tonKho == null)
                     {
-                        await transaction.RollbackAsync();
-
                         return BadRequest(new
                         {
                             message =
-                                $"Nguyên liệu {nguyenLieu.TenNguyenLieu} chưa có trong kho của chi nhánh."
+                                $"{nguyenLieu.TenNguyenLieu} chưa có trong kho."
                         });
                     }
 
                     if (tonKho.SoLuongTon <
                         item.SoLuong)
                     {
-                        await transaction.RollbackAsync();
-
                         return BadRequest(new
                         {
                             message =
-                                $"Nguyên liệu {nguyenLieu.TenNguyenLieu} không đủ tồn kho. Hiện còn {tonKho.SoLuongTon} {nguyenLieu.DonViTinh}."
+                                $"{nguyenLieu.TenNguyenLieu} không đủ tồn kho. " +
+                                $"Hiện còn {tonKho.SoLuongTon} " +
+                                nguyenLieu.DonViTinh
                         });
                     }
+
+                    danhSachTon.Add(
+                        (item, tonKho));
                 }
+
+                // ==================================
+                // TẠO PHIẾU
+                // ==================================
+
+                var now = DateTime.Now;
 
                 var phieuXuat = new PhieuXuat
                 {
                     MaChiNhanh =
-                        nhanVien.MaChiNhanh,
+                        chiNhanhXuat.Value,
 
                     MaNhanVien =
-                        nhanVien.MaNhanVien,
+                        nhanVien != null &&
+                        nhanVien.MaChiNhanh ==
+                            chiNhanhXuat.Value
+                            ? nhanVien.MaNhanVien
+                            : null,
 
-                    NgayXuat =
-                        DateTime.Now,
+                    MaTaiKhoanNguoiTao =
+                        taiKhoan.MaTaiKhoan,
+
+                    NgayXuat = now,
 
                     LyDoXuat =
                         dto.LyDoXuat.Trim(),
@@ -198,45 +293,37 @@ namespace RestoRevenue.API.Controllers
                     GhiChu =
                         dto.GhiChu?.Trim(),
 
-                    TrangThai =
-                        "DaXuat"
+                    TrangThai = "DaXuat"
                 };
 
-                _context.PhieuXuats.Add(phieuXuat);
+                _context.PhieuXuats.Add(
+                    phieuXuat);
 
                 await _context.SaveChangesAsync();
 
-                foreach (var item in dto.ChiTiet)
+                // ==================================
+                // LƯU CHI TIẾT VÀ TRỪ TỒN
+                // ==================================
+
+                foreach (var dong in danhSachTon)
                 {
-                    var chiTiet =
+                    _context.ChiTietPhieuXuats.Add(
                         new ChiTietPhieuXuat
                         {
                             MaPhieuXuat =
                                 phieuXuat.MaPhieuXuat,
 
                             MaNguyenLieu =
-                                item.MaNguyenLieu,
+                                dong.Item.MaNguyenLieu,
 
                             SoLuong =
-                                item.SoLuong
-                        };
+                                dong.Item.SoLuong
+                        });
 
-                    _context.ChiTietPhieuXuats.Add(
-                        chiTiet);
+                    dong.Ton.SoLuongTon -=
+                        dong.Item.SoLuong;
 
-                    var tonKho =
-                        await _context.TonKhos
-                            .FirstAsync(t =>
-                                t.MaNguyenLieu ==
-                                    item.MaNguyenLieu &&
-                                t.MaChiNhanh ==
-                                    nhanVien.MaChiNhanh);
-
-                    tonKho.SoLuongTon -=
-                        item.SoLuong;
-
-                    tonKho.NgayCapNhat =
-                        DateTime.Now;
+                    dong.Ton.NgayCapNhat = now;
                 }
 
                 await _context.SaveChangesAsync();
@@ -249,7 +336,10 @@ namespace RestoRevenue.API.Controllers
                         "Xuất kho thành công.",
 
                     maPhieuXuat =
-                        phieuXuat.MaPhieuXuat
+                        phieuXuat.MaPhieuXuat,
+
+                    maChiNhanh =
+                        phieuXuat.MaChiNhanh
                 });
             }
             catch
@@ -259,25 +349,19 @@ namespace RestoRevenue.API.Controllers
             }
         }
 
-        // =====================================================
-        // DANH SÁCH PHIẾU XUẤT THEO CHI NHÁNH
-        // GET: api/PhieuXuat/chi-nhanh/1
-        // =====================================================
+        // ======================================
+        // DANH SÁCH PHIẾU XUẤT
+        // ======================================
 
-        [HttpGet("chi-nhanh/{maChiNhanh}")]
-        public async Task<IActionResult> GetTheoChiNhanh(
-            int maChiNhanh)
+        [HttpGet("chi-nhanh/{maChiNhanh:int}")]
+        public async Task<IActionResult>
+            GetTheoChiNhanh(int maChiNhanh)
         {
             if (!await CoQuyenChiNhanh(maChiNhanh))
-            {
                 return Forbid();
-            }
 
-            var chiNhanhTonTai =
-                await _context.ChiNhanhs.AnyAsync(c =>
-                    c.MaChiNhanh == maChiNhanh);
-
-            if (!chiNhanhTonTai)
+            if (!await _context.ChiNhanhs.AnyAsync(
+                c => c.MaChiNhanh == maChiNhanh))
             {
                 return NotFound(new
                 {
@@ -288,6 +372,7 @@ namespace RestoRevenue.API.Controllers
 
             var danhSach =
                 await _context.PhieuXuats
+                    .AsNoTracking()
                     .Where(p =>
                         p.MaChiNhanh == maChiNhanh)
                     .OrderByDescending(p =>
@@ -297,6 +382,15 @@ namespace RestoRevenue.API.Controllers
                         p.MaPhieuXuat,
                         p.MaChiNhanh,
                         p.MaNhanVien,
+                        p.MaTaiKhoanNguoiTao,
+
+                        TenNguoiLap =
+                            p.NhanVien != null
+                                ? p.NhanVien.HoTen
+                                : p.TaiKhoanNguoiTao != null
+                                    ? p.TaiKhoanNguoiTao.TenDangNhap
+                                    : "Chưa xác định",
+
                         p.NgayXuat,
                         p.LyDoXuat,
                         p.GhiChu,
@@ -307,18 +401,20 @@ namespace RestoRevenue.API.Controllers
             return Ok(danhSach);
         }
 
-        // =====================================================
+        // ======================================
         // CHI TIẾT PHIẾU XUẤT
-        // GET: api/PhieuXuat/1
-        // =====================================================
+        // ======================================
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(
+            int id)
         {
             var phieuXuat =
                 await _context.PhieuXuats
+                    .AsNoTracking()
                     .Include(p => p.ChiNhanh)
                     .Include(p => p.NhanVien)
+                    .Include(p => p.TaiKhoanNguoiTao)
                     .FirstOrDefaultAsync(p =>
                         p.MaPhieuXuat == id);
 
@@ -339,12 +435,13 @@ namespace RestoRevenue.API.Controllers
 
             var chiTiet =
                 await _context.ChiTietPhieuXuats
+                    .AsNoTracking()
                     .Where(c =>
                         c.MaPhieuXuat == id)
-                    .Include(c => c.NguyenLieu)
                     .Select(c => new
                     {
                         c.MaChiTietXuat,
+
                         c.MaNguyenLieu,
 
                         TenNguyenLieu =
@@ -361,9 +458,15 @@ namespace RestoRevenue.API.Controllers
                     })
                     .ToListAsync();
 
+            var tenNguoiLap =
+                phieuXuat.NhanVien?.HoTen ??
+                phieuXuat.TaiKhoanNguoiTao?.TenDangNhap ??
+                "Chưa xác định";
+
             return Ok(new
             {
                 phieuXuat.MaPhieuXuat,
+
                 phieuXuat.MaChiNhanh,
 
                 TenChiNhanh =
@@ -371,8 +474,13 @@ namespace RestoRevenue.API.Controllers
 
                 phieuXuat.MaNhanVien,
 
+                phieuXuat.MaTaiKhoanNguoiTao,
+
                 HoTenNhanVien =
-                    phieuXuat.NhanVien?.HoTen,
+                    tenNguoiLap,
+
+                TenNguoiLap =
+                    tenNguoiLap,
 
                 phieuXuat.NgayXuat,
                 phieuXuat.LyDoXuat,

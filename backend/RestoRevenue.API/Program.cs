@@ -1,4 +1,3 @@
-
 using System.Text;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -16,10 +15,13 @@ var builder = WebApplication.CreateBuilder(args);
 // DATABASE
 // =====================================================
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    )
+builder.Services.AddDbContext<ApplicationDbContext>(
+    options =>
+        options.UseSqlServer(
+            builder.Configuration.GetConnectionString(
+                "DefaultConnection"
+            )
+        )
 );
 
 // =====================================================
@@ -29,12 +31,49 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddControllers();
 
 // =====================================================
-// SIGNALR - THÔNG BÁO
+// SIGNALR
 // =====================================================
 
 builder.Services.AddSignalR();
 
+// =====================================================
+// NOTIFICATION SERVICES
+// =====================================================
+
 builder.Services.AddScoped<ThongBaoService>();
+
+builder.Services.AddScoped<ThongBaoCaNhanService>();
+
+// =====================================================
+// FORECAST SERVICES
+// =====================================================
+
+builder.Services.AddScoped<ForecastService>();
+
+builder.Services.AddScoped<DuBaoNguyenLieuService>();
+
+// =====================================================
+// VNPAY SERVICE
+// =====================================================
+
+builder.Services.AddScoped<VnPayService>();
+
+var vnpayConfig = builder.Configuration
+    .GetSection("VnPay");
+
+if (
+    string.IsNullOrWhiteSpace(
+        vnpayConfig["TmnCode"]
+    ) ||
+    string.IsNullOrWhiteSpace(
+        vnpayConfig["HashSecret"]
+    )
+)
+{
+    Console.WriteLine(
+        "VNPAY WARNING: Chưa cấu hình đầy đủ VNPAY."
+    );
+}
 
 // =====================================================
 // BACKGROUND SERVICES
@@ -42,11 +81,11 @@ builder.Services.AddScoped<ThongBaoService>();
 
 builder.Services.AddHostedService<CanhBaoService>();
 
-// =====================================================
-// FORECAST SERVICE
-// =====================================================
+builder.Services.AddHostedService<
+    CanhBaoDuBaoNguyenLieuService
+>();
 
-builder.Services.AddScoped<ForecastService>();
+builder.Services.AddHostedService<NhacDangKyCaService>();
 
 // =====================================================
 // CORS
@@ -57,20 +96,29 @@ builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .WithOrigins(
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "https://localhost:5173",
+                "https://127.0.0.1:5173"
+            )
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
-
 // =====================================================
 // JWT AUTHENTICATION
 // =====================================================
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException(
+var jwtKey = builder.Configuration["Jwt:Key"];
+
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException(
         "Jwt:Key chưa được cấu hình."
     );
+}
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"]
     ?? throw new InvalidOperationException(
@@ -97,11 +145,15 @@ builder.Services
             new TokenValidationParameters
             {
                 ValidateIssuer = true,
+
                 ValidateAudience = true,
+
                 ValidateLifetime = true,
+
                 ValidateIssuerSigningKey = true,
 
                 ValidIssuer = jwtIssuer,
+
                 ValidAudience = jwtAudience,
 
                 IssuerSigningKey =
@@ -112,29 +164,30 @@ builder.Services
                 ClockSkew = TimeSpan.Zero
             };
 
-        // Giữ đồng thời các sự kiện JWT
         options.Events = new JwtBearerEvents
         {
-            // Hỗ trợ SignalR truyền JWT qua query string
             OnMessageReceived = context =>
             {
                 var accessToken =
                     context.Request.Query["access_token"];
 
-                var path = context.HttpContext.Request.Path;
+                var path =
+                    context.HttpContext.Request.Path;
 
                 if (
                     !string.IsNullOrEmpty(accessToken) &&
-                    path.StartsWithSegments("/hubs/thong-bao")
+                    path.StartsWithSegments(
+                        "/hubs/thong-bao"
+                    )
                 )
                 {
-                    context.Token = accessToken.ToString();
+                    context.Token =
+                        accessToken.ToString();
                 }
 
                 return Task.CompletedTask;
             },
 
-            // Theo dõi lỗi JWT khi phát triển
             OnAuthenticationFailed = context =>
             {
                 Console.WriteLine(
@@ -171,11 +224,17 @@ builder.Services.AddSwaggerGen(options =>
         new OpenApiSecurityScheme
         {
             Name = "Authorization",
+
             Type = SecuritySchemeType.Http,
+
             Scheme = "bearer",
+
             BearerFormat = "JWT",
+
             In = ParameterLocation.Header,
-            Description = "Nhập JWT token để xác thực."
+
+            Description =
+                "Nhập JWT token để xác thực."
         }
     );
 
@@ -191,45 +250,50 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // =====================================================
-// BUILD APP
+// BUILD APPLICATION
 // =====================================================
 
 var app = builder.Build();
 
 // =====================================================
-// HTTP PIPELINE
+// SWAGGER DEVELOPMENT
 // =====================================================
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
+
     app.UseSwaggerUI();
 }
 
+// =====================================================
 // HTTPS
+// =====================================================
+
 app.UseHttpsRedirection();
 
+// =====================================================
 // CORS
+// =====================================================
+
 app.UseCors("Frontend");
 
 // =====================================================
-// STATIC FILES - PHỤC VỤ ẢNH CHI NHÁNH
+// STATIC FILES
 // =====================================================
-
-// Ảnh được lưu tại:
-// wwwroot/uploads/chi-nhanh/
 
 app.UseStaticFiles();
 
 // =====================================================
-// AUTHENTICATION & AUTHORIZATION
+// AUTHENTICATION AND AUTHORIZATION
 // =====================================================
 
 app.UseAuthentication();
+
 app.UseAuthorization();
 
 // =====================================================
-// MAP CONTROLLERS
+// API CONTROLLERS
 // =====================================================
 
 app.MapControllers();
@@ -241,7 +305,7 @@ app.MapControllers();
 app.MapHub<ThongBaoHub>("/hubs/thong-bao");
 
 // =====================================================
-// RUN
+// RUN APPLICATION
 // =====================================================
 
 app.Run();

@@ -1,4 +1,7 @@
-
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using RestoRevenue.API.Data;
 using RestoRevenue.API.DTOs;
@@ -14,6 +17,10 @@ namespace RestoRevenue.API.Services
         {
             _context = context;
         }
+
+        // =====================================================
+        // THỜI GIAN VÀ KỲ LƯƠNG
+        // =====================================================
 
         public static DateTime GioVietNam()
         {
@@ -40,9 +47,9 @@ namespace RestoRevenue.API.Services
                 DateTimeKind.Unspecified);
         }
 
-        // =====================================
+        // =====================================================
         // LỊCH SỬ MỨC LƯƠNG
-        // =====================================
+        // =====================================================
 
         public async Task<List<MucLuongResponseDTO>>
             LayMucLuong(int maNhanVien)
@@ -65,9 +72,9 @@ namespace RestoRevenue.API.Services
                 .ToListAsync();
         }
 
-        // =====================================
+        // =====================================================
         // XÁC NHẬN GIỜ CÔNG
-        // =====================================
+        // =====================================================
 
         public IQueryable<XacNhanGioCongResponseDTO>
             TruyVanGioCong()
@@ -98,9 +105,9 @@ namespace RestoRevenue.API.Services
                     """);
         }
 
-        // =====================================
+        // =====================================================
         // TRUY VẤN BẢNG LƯƠNG
-        // =====================================
+        // =====================================================
 
         public IQueryable<BangLuongResponseDTO>
             TruyVanBangLuong()
@@ -130,9 +137,9 @@ namespace RestoRevenue.API.Services
                     """);
         }
 
-        // =====================================
+        // =====================================================
         // KIỂM TRA KỲ ĐÃ CHỐT
-        // =====================================
+        // =====================================================
 
         public async Task<bool> CoKyDaChot(
             int maNhanVien,
@@ -147,16 +154,20 @@ namespace RestoRevenue.API.Services
 
             return rows.Any(x =>
             {
-                var dauThang = new DateTime(x.Nam, x.Thang, 1);
-                var cuoiThang = dauThang.AddMonths(1);
+                var dauThang =
+                    new DateTime(x.Nam, x.Thang, 1);
 
-                return dauThang < end && cuoiThang > start;
+                var cuoiThang =
+                    dauThang.AddMonths(1);
+
+                return dauThang < end &&
+                       cuoiThang > start;
             });
         }
 
-        // =====================================
+        // =====================================================
         // KIỂM TRA TRÙNG GIỜ CÔNG
-        // =====================================
+        // =====================================================
 
         public async Task<bool> TrungGioCong(
             int maNhanVien,
@@ -180,9 +191,676 @@ namespace RestoRevenue.API.Services
             return await query.AnyAsync();
         }
 
-        // =====================================
+        // =====================================================
+        // CHẤM CÔNG CHƯA XÁC NHẬN - MỚI
+        // =====================================================
+
+        public async Task<List<ChamCongChuaXacNhanResponseDTO>>
+            LayChamCongChuaXacNhan(
+                int maNhanVien,
+                int thang,
+                int nam)
+        {
+            var result =
+                new List<ChamCongChuaXacNhanResponseDTO>();
+
+            if (maNhanVien <= 0 ||
+                !KyHopLe(thang, nam))
+            {
+                return result;
+            }
+
+            var start = new DateTime(nam, thang, 1);
+            var end = start.AddMonths(1);
+            var now = GioVietNam();
+
+            if (start > now)
+                return result;
+
+            // =====================================
+            // LẤY DỮ LIỆU CHẤM CÔNG
+            // =====================================
+
+            var records = await _context.ChamCongs
+                .AsNoTracking()
+                .Include(x => x.NhanVien)
+                .Include(x => x.ChiNhanh)
+                .Where(x =>
+                    x.MaNhanVien == maNhanVien &&
+                    x.ThoiGian >= start &&
+                    x.ThoiGian < end)
+                .OrderBy(x => x.ThoiGian)
+                .ThenBy(x => x.MaChamCong)
+                .ToListAsync();
+
+            // Lượt chấm công gần nhất trước kỳ lương.
+            var truocKy = await _context.ChamCongs
+                .AsNoTracking()
+                .Include(x => x.NhanVien)
+                .Include(x => x.ChiNhanh)
+                .Where(x =>
+                    x.MaNhanVien == maNhanVien &&
+                    x.ThoiGian < start)
+                .OrderByDescending(x => x.ThoiGian)
+                .ThenByDescending(x => x.MaChamCong)
+                .FirstOrDefaultAsync();
+
+            // Lượt chấm công đầu tiên sau kỳ lương.
+            var sauKy = await _context.ChamCongs
+                .AsNoTracking()
+                .Include(x => x.NhanVien)
+                .Include(x => x.ChiNhanh)
+                .Where(x =>
+                    x.MaNhanVien == maNhanVien &&
+                    x.ThoiGian >= end)
+                .OrderBy(x => x.ThoiGian)
+                .ThenBy(x => x.MaChamCong)
+                .FirstOrDefaultAsync();
+
+            // Giữ nguyên phạm vi kiểm tra của Service cũ.
+            if (truocKy?.LoaiChamCong == "VaoCa" &&
+                (
+                    records.Count > 0 ||
+                    sauKy?.LoaiChamCong == "RaCa" ||
+                    sauKy == null
+                ))
+            {
+                records.Add(truocKy);
+            }
+
+            // Các lượt thuộc phạm vi cảnh báo bảng lương.
+            var idsTrongKy = records
+                .Select(x => x.MaChamCong)
+                .ToHashSet();
+
+            // Lấy thêm lượt sau kỳ để ghép ca qua tháng.
+            // Không tự động tăng số cảnh báo của kỳ hiện tại.
+            if (sauKy != null)
+            {
+                records.Add(sauKy);
+            }
+
+            records = records
+                .GroupBy(x => x.MaChamCong)
+                .Select(x => x.First())
+                .OrderBy(x => x.ThoiGian)
+                .ThenBy(x => x.MaChamCong)
+                .ToList();
+
+            // =====================================
+            // LẤY DANH SÁCH XÁC NHẬN GIỜ CÔNG
+            // =====================================
+
+            var xacNhans = await TruyVanGioCong()
+                .Where(x =>
+                    x.MaNhanVien == maNhanVien)
+                .ToListAsync();
+
+            var confirmedIds = new HashSet<int>();
+
+            foreach (var x in xacNhans
+                .Where(x => x.TrangThai == "DaDuyet"))
+            {
+                if (x.MaChamCongVao.HasValue)
+                {
+                    confirmedIds.Add(
+                        x.MaChamCongVao.Value);
+                }
+
+                if (x.MaChamCongRa.HasValue)
+                {
+                    confirmedIds.Add(
+                        x.MaChamCongRa.Value);
+                }
+            }
+
+            // =====================================
+            // GHÉP LƯỢT VÀO CA VÀ RA CA
+            // =====================================
+
+            var capChamCong =
+                new Dictionary<int, ChamCong>();
+
+            ChamCong? dangVaoCa = null;
+
+            foreach (var record in records)
+            {
+                if (record.LoaiChamCong == "VaoCa")
+                {
+                    dangVaoCa = record;
+                    continue;
+                }
+
+                if (record.LoaiChamCong == "RaCa")
+                {
+                    if (dangVaoCa != null)
+                    {
+                        capChamCong[
+                            dangVaoCa.MaChamCong
+                        ] = record;
+
+                        capChamCong[
+                            record.MaChamCong
+                        ] = dangVaoCa;
+                    }
+
+                    dangVaoCa = null;
+                    continue;
+                }
+
+                dangVaoCa = null;
+            }
+
+            // =====================================
+            // KIỂM TRA TỪNG LƯỢT CHƯA XÁC NHẬN
+            // =====================================
+
+            foreach (var record in records)
+            {
+                if (!idsTrongKy.Contains(
+                    record.MaChamCong))
+                {
+                    continue;
+                }
+
+                if (confirmedIds.Contains(
+                    record.MaChamCong))
+                {
+                    continue;
+                }
+
+                var item =
+                    new ChamCongChuaXacNhanResponseDTO
+                    {
+                        MaChamCong =
+                            record.MaChamCong,
+
+                        MaNhanVien =
+                            record.MaNhanVien,
+
+                        HoTen =
+                            record.NhanVien?.HoTen ?? "",
+
+                        MaChiNhanh =
+                            record.MaChiNhanh,
+
+                        TenChiNhanh =
+                            record.ChiNhanh?.TenChiNhanh ?? "",
+
+                        ThoiGian =
+                            record.ThoiGian,
+
+                        LoaiChamCong =
+                            record.LoaiChamCong,
+
+                        CoHinhAnh =
+                            !string.IsNullOrWhiteSpace(
+                                record.HinhAnh),
+
+                        ViDo =
+                            record.ViDo,
+
+                        KinhDo =
+                            record.KinhDo,
+
+                        KhoangCach =
+                            record.KhoangCach,
+
+                        DoChinhXacGPS =
+                            record.DoChinhXacGPS,
+
+                        PhuongThuc =
+                            record.PhuongThuc,
+
+                        TrangThai =
+                            "ChuaXacNhan",
+
+                        MaVanDe =
+                            "ChuaXacNhan",
+
+                        NguyenNhan =
+                            "Lượt chấm công chưa được xác nhận.",
+
+                        CoTheTaoDeXuat =
+                            false,
+
+                        CoTheDuyet =
+                            false
+                    };
+
+                // =====================================
+                // XÁC ĐỊNH GIỜ VÀO VÀ GIỜ RA
+                // =====================================
+
+                ChamCong? caVao = null;
+                ChamCong? caRa = null;
+
+                capChamCong.TryGetValue(
+                    record.MaChamCong,
+                    out var cap);
+
+                if (record.LoaiChamCong == "VaoCa")
+                {
+                    caVao = record;
+
+                    if (cap?.LoaiChamCong == "RaCa")
+                    {
+                        caRa = cap;
+                    }
+                }
+                else if (record.LoaiChamCong == "RaCa")
+                {
+                    caRa = record;
+
+                    if (cap?.LoaiChamCong == "VaoCa")
+                    {
+                        caVao = cap;
+                    }
+                }
+
+                item.MaChamCongVao =
+                    caVao?.MaChamCong;
+
+                item.MaChamCongRa =
+                    caRa?.MaChamCong;
+
+                item.GioVaoThucTe =
+                    caVao?.ThoiGian;
+
+                item.GioRaThucTe =
+                    caRa?.ThoiGian;
+
+                // =====================================
+                // KIỂM TRA ĐỀ XUẤT ĐÃ TỒN TẠI
+                // =====================================
+
+                var deXuat = xacNhans
+                    .Where(x =>
+                        x.MaChamCongVao ==
+                            record.MaChamCong ||
+                        x.MaChamCongRa ==
+                            record.MaChamCong)
+                    .OrderByDescending(x =>
+                        x.TrangThai == "ChoDuyet")
+                    .ThenByDescending(x => x.NgayTao)
+                    .ThenByDescending(x => x.MaXacNhan)
+                    .FirstOrDefault();
+
+                if (deXuat != null)
+                {
+                    item.MaXacNhan =
+                        deXuat.MaXacNhan;
+
+                    item.TrangThai =
+                        deXuat.TrangThai;
+
+                    if (deXuat.TrangThai == "ChoDuyet")
+                    {
+                        item.MaChamCongVao =
+                            deXuat.MaChamCongVao;
+
+                        item.MaChamCongRa =
+                            deXuat.MaChamCongRa;
+
+                        item.GioVaoThucTe =
+                            deXuat.GioVaoThucTe;
+
+                        item.GioRaThucTe =
+                            deXuat.GioRaThucTe;
+
+                        item.MaVanDe =
+                            "ChoDuyet";
+
+                        item.NguyenNhan =
+                            "Đề xuất giờ công đang chờ duyệt.";
+
+                        item.CoTheDuyet =
+                            true;
+
+                        result.Add(item);
+                        continue;
+                    }
+                }
+
+                // =====================================
+                // KIỂM TRA KỲ LƯƠNG ĐÃ CHỐT
+                // =====================================
+
+                var thoiDiem =
+                    record.ThoiGian;
+
+                var kyBatDau = new DateTime(
+                    thoiDiem.Year,
+                    thoiDiem.Month,
+                    1);
+
+                var kyKetThuc =
+                    kyBatDau.AddMonths(1);
+
+                if (await CoKyDaChot(
+                    maNhanVien,
+                    kyBatDau,
+                    kyKetThuc))
+                {
+                    item.MaVanDe =
+                        "KyLuongDaChot";
+
+                    item.NguyenNhan =
+                        "Lượt chấm công thuộc kỳ lương đã chốt.";
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // THỜI GIAN TƯƠNG LAI
+                // =====================================
+
+                if (record.ThoiGian > now)
+                {
+                    item.MaVanDe =
+                        "ThoiGianKhongHopLe";
+
+                    item.NguyenNhan =
+                        "Thời gian chấm công nằm trong tương lai.";
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // LOẠI CHẤM CÔNG KHÔNG HỢP LỆ
+                // =====================================
+
+                if (record.LoaiChamCong != "VaoCa" &&
+                    record.LoaiChamCong != "RaCa")
+                {
+                    item.MaVanDe =
+                        "LoaiChamCongKhongHopLe";
+
+                    item.NguyenNhan =
+                        "Loại chấm công không hợp lệ.";
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // KIỂM TRA LƯỢT ĐÃ ĐƯỢC LIÊN KẾT
+                // =====================================
+
+                if (cap != null &&
+                    confirmedIds.Contains(
+                        cap.MaChamCong))
+                {
+                    item.MaVanDe =
+                        "CapChamCongDaXuLy";
+
+                    item.NguyenNhan =
+                        "Lượt chấm công tương ứng đã được xác nhận "
+                        + "trong một ca khác. Cần kiểm tra trước "
+                        + "khi tạo đề xuất mới.";
+
+                    // Không tái sử dụng mã chấm công
+                    // đã được duyệt.
+                    if (caVao != null &&
+                        confirmedIds.Contains(
+                            caVao.MaChamCong))
+                    {
+                        item.MaChamCongVao = null;
+                        item.GioVaoThucTe = null;
+                    }
+
+                    if (caRa != null &&
+                        confirmedIds.Contains(
+                            caRa.MaChamCong))
+                    {
+                        item.MaChamCongRa = null;
+                        item.GioRaThucTe = null;
+                    }
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // THIẾU GIỜ VÀO
+                // =====================================
+
+                if (caVao == null)
+                {
+                    item.MaVanDe =
+                        "ThieuGioVao";
+
+                    item.NguyenNhan =
+                        "Không tìm thấy lượt chấm công vào "
+                        + "tương ứng.";
+
+                    item.CoTheTaoDeXuat =
+                        true;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // THIẾU GIỜ RA
+                // =====================================
+
+                if (caRa == null)
+                {
+                    item.MaVanDe =
+                        "ThieuGioRa";
+
+                    item.NguyenNhan =
+                        "Không tìm thấy lượt chấm công ra "
+                        + "tương ứng.";
+
+                    item.CoTheTaoDeXuat =
+                        true;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // KHÁC CHI NHÁNH
+                // =====================================
+
+                if (caVao.MaChiNhanh !=
+                    caRa.MaChiNhanh)
+                {
+                    item.MaVanDe =
+                        "KhacChiNhanh";
+
+                    item.NguyenNhan =
+                        "Giờ vào và giờ ra thuộc "
+                        + "hai chi nhánh khác nhau.";
+
+                    // Không cho phép sử dụng đồng thời
+                    // hai lượt thuộc hai chi nhánh.
+                    if (record.LoaiChamCong == "VaoCa")
+                    {
+                        item.MaChamCongRa = null;
+                        item.GioRaThucTe = null;
+                    }
+                    else
+                    {
+                        item.MaChamCongVao = null;
+                        item.GioVaoThucTe = null;
+                    }
+
+                    item.CoTheTaoDeXuat =
+                        true;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                var gioVao =
+                    ChuanHoaGio(caVao.ThoiGian);
+
+                var gioRa =
+                    ChuanHoaGio(caRa.ThoiGian);
+
+                // =====================================
+                // GIỜ CÔNG KHÔNG HỢP LỆ
+                // =====================================
+
+                if (gioRa <= gioVao ||
+                    gioRa > now)
+                {
+                    item.MaVanDe =
+                        "ThoiGianKhongHopLe";
+
+                    item.NguyenNhan =
+                        "Thời gian vào hoặc ra "
+                        + "không hợp lệ.";
+
+                    item.CoTheTaoDeXuat =
+                        true;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // KIỂM TRA CA QUA KỲ ĐÃ CHỐT
+                // =====================================
+
+                if (await CoKyDaChot(
+                    maNhanVien,
+                    gioVao,
+                    gioRa))
+                {
+                    item.MaVanDe =
+                        "KyLuongDaChot";
+
+                    item.NguyenNhan =
+                        "Ca làm việc giao với kỳ lương đã chốt.";
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // CA LÀM VIỆC QUÁ 24 GIỜ
+                // =====================================
+
+                if ((gioRa - gioVao).TotalHours > 24)
+                {
+                    item.MaVanDe =
+                        "CaQuaDai";
+
+                    item.NguyenNhan =
+                        "Ca làm việc vượt quá 24 giờ. "
+                        + "Cần kiểm tra và điều chỉnh thủ công.";
+
+                    item.CoTheTaoDeXuat =
+                        true;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // TRÙNG GIỜ CÔNG ĐÃ DUYỆT
+                // =====================================
+
+                var trungGio = xacNhans.Any(x =>
+                    x.TrangThai == "DaDuyet" &&
+                    x.GioVaoDuocDuyet.HasValue &&
+                    x.GioRaDuocDuyet.HasValue &&
+                    x.GioVaoDuocDuyet.Value < gioRa &&
+                    x.GioRaDuocDuyet.Value > gioVao);
+
+                if (trungGio)
+                {
+                    item.MaVanDe =
+                        "TrungGioCong";
+
+                    item.NguyenNhan =
+                        "Ca làm việc bị trùng với "
+                        + "giờ công đã được duyệt.";
+
+                    item.CoTheTaoDeXuat =
+                        true;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // TRÙNG ĐỀ XUẤT ĐANG CHỜ DUYỆT
+                // =====================================
+
+                var deXuatTrung = xacNhans
+                    .FirstOrDefault(x =>
+                        x.TrangThai == "ChoDuyet" &&
+                        x.GioVaoDeXuat < gioRa &&
+                        x.GioRaDeXuat > gioVao);
+
+                if (deXuatTrung != null)
+                {
+                    item.MaVanDe =
+                        "TrungDeXuat";
+
+                    item.NguyenNhan =
+                        "Khoảng thời gian này đang có "
+                        + "đề xuất giờ công chờ duyệt.";
+
+                    item.MaXacNhan =
+                        deXuatTrung.MaXacNhan;
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // ĐỀ XUẤT TRƯỚC ĐÂY BỊ TỪ CHỐI
+                // =====================================
+
+                if (deXuat != null)
+                {
+                    item.MaVanDe =
+                        "DeXuatCanKiemTra";
+
+                    item.NguyenNhan =
+                        "Lượt chấm công đã có đề xuất trước đó "
+                        + "với trạng thái: "
+                        + deXuat.TrangThai
+                        + ". Cần kiểm tra lại đề xuất.";
+
+                    result.Add(item);
+                    continue;
+                }
+
+                // =====================================
+                // ĐỦ GIỜ VÀO RA NHƯNG CHƯA XÁC NHẬN
+                // =====================================
+
+                item.MaVanDe =
+                    "ChuaDongBo";
+
+                item.NguyenNhan =
+                    "Đã có giờ vào và giờ ra nhưng "
+                    + "chưa được xác nhận giờ công.";
+
+                item.CoTheTaoDeXuat =
+                    true;
+
+                result.Add(item);
+            }
+
+            return result
+                .OrderByDescending(x => x.ThoiGian)
+                .ThenByDescending(x => x.MaChamCong)
+                .ToList();
+        }
+
+        // =====================================================
         // TIỀN THƯỞNG ĐÃ DUYỆT
-        // =====================================
+        // =====================================================
 
         public async Task<List<ThuongLuongResponseDTO>>
             LayTienThuong(
@@ -214,9 +892,9 @@ namespace RestoRevenue.API.Services
                 .ToListAsync();
         }
 
-        // =====================================
+        // =====================================================
         // CÁC KHOẢN ĐIỀU CHỈNH LƯƠNG
-        // =====================================
+        // =====================================================
 
         public async Task<List<DieuChinhLuongResponseDTO>>
             LayDieuChinhLuong(
@@ -233,21 +911,36 @@ namespace RestoRevenue.API.Services
                 .OrderBy(x => x.NgayTao)
                 .Select(x => new DieuChinhLuongResponseDTO
                 {
-                    MaDieuChinh = x.MaDieuChinh,
-                    MaNhanVien = x.MaNhanVien,
-                    Thang = x.Thang,
-                    Nam = x.Nam,
-                    LoaiKhoan = x.LoaiKhoan,
-                    SoTien = x.SoTien,
-                    NoiDung = x.NoiDung,
-                    NgayTao = x.NgayTao
+                    MaDieuChinh =
+                        x.MaDieuChinh,
+
+                    MaNhanVien =
+                        x.MaNhanVien,
+
+                    Thang =
+                        x.Thang,
+
+                    Nam =
+                        x.Nam,
+
+                    LoaiKhoan =
+                        x.LoaiKhoan,
+
+                    SoTien =
+                        x.SoTien,
+
+                    NoiDung =
+                        x.NoiDung,
+
+                    NgayTao =
+                        x.NgayTao
                 })
                 .ToListAsync();
         }
 
-        // =====================================
+        // =====================================================
         // TỔNG HỢP ĐIỀU CHỈNH
-        // =====================================
+        // =====================================================
 
         private async Task NapDieuChinh(
             TamTinhLuongResponseDTO result)
@@ -265,19 +958,16 @@ namespace RestoRevenue.API.Services
                 .Where(x => x.LoaiKhoan == "HoTro")
                 .Sum(x => x.SoTien);
 
-            // Thưởng đã duyệt từ hệ thống khen thưởng.
-            // Không cộng trùng khoản Thuong nhập thủ công.
             result.TongTienThuong =
                 result.TienThuong.Sum(x => x.SoTienThuong)
                 + result.DieuChinh
                     .Where(x => x.LoaiKhoan == "Thuong")
                     .Sum(x => x.SoTien);
-
         }
 
-        // =====================================
+        // =====================================================
         // TẠM TÍNH LƯƠNG
-        // =====================================
+        // =====================================================
 
         public async Task<TamTinhLuongResponseDTO?>
             TamTinh(
@@ -298,7 +988,9 @@ namespace RestoRevenue.API.Services
             if (nv == null ||
                 nv.TaiKhoan == null ||
                 nv.TaiKhoan.VaiTro == "ChuQuan")
+            {
                 return null;
+            }
 
             var start = new DateTime(nam, thang, 1);
             var end = start.AddMonths(1);
@@ -306,12 +998,23 @@ namespace RestoRevenue.API.Services
 
             var result = new TamTinhLuongResponseDTO
             {
-                MaNhanVien = nv.MaNhanVien,
-                MaChiNhanh = nv.MaChiNhanh,
-                HoTenNhanVien = nv.HoTen,
-                TenChiNhanh = nv.ChiNhanh?.TenChiNhanh ?? "",
-                Thang = thang,
-                Nam = nam
+                MaNhanVien =
+                    nv.MaNhanVien,
+
+                MaChiNhanh =
+                    nv.MaChiNhanh,
+
+                HoTenNhanVien =
+                    nv.HoTen,
+
+                TenChiNhanh =
+                    nv.ChiNhanh?.TenChiNhanh ?? "",
+
+                Thang =
+                    thang,
+
+                Nam =
+                    nam
             };
 
             if (start > now)
@@ -320,10 +1023,12 @@ namespace RestoRevenue.API.Services
                     "Không được tính lương cho tháng tương lai.");
 
                 result.DuDieuKienLuu = false;
+
                 return result;
             }
 
-            var mucLuongs = await LayMucLuong(maNhanVien);
+            var mucLuongs =
+                await LayMucLuong(maNhanVien);
 
             var cacCa = await TruyVanGioCong()
                 .Where(x =>
@@ -347,19 +1052,27 @@ namespace RestoRevenue.API.Services
                     !ca.GioRaDuocDuyet.HasValue)
                 {
                     result.DuDieuKienLuu = false;
+
                     result.CanhBao.Add(
                         $"Ca #{ca.MaXacNhan} thiếu giờ được duyệt.");
+
                     continue;
                 }
 
-                var gioVao = ca.GioVaoDuocDuyet.Value;
-                var gioRa = ca.GioRaDuocDuyet.Value;
+                var gioVao =
+                    ca.GioVaoDuocDuyet.Value;
 
-                if (gioRa <= gioVao || gioRa > now)
+                var gioRa =
+                    ca.GioRaDuocDuyet.Value;
+
+                if (gioRa <= gioVao ||
+                    gioRa > now)
                 {
                     result.DuDieuKienLuu = false;
+
                     result.CanhBao.Add(
                         $"Ca #{ca.MaXacNhan} có thời gian không hợp lệ.");
+
                     continue;
                 }
 
@@ -367,32 +1080,46 @@ namespace RestoRevenue.API.Services
                     gioVao < ketThucCaTruoc.Value)
                 {
                     result.DuDieuKienLuu = false;
+
                     result.CanhBao.Add(
                         $"Ca #{ca.MaXacNhan} bị trùng giờ công.");
+
                     continue;
                 }
 
                 ketThucCaTruoc = gioRa;
 
-                var cursor = gioVao > start ? gioVao : start;
-                var stop = gioRa < end ? gioRa : end;
+                var cursor =
+                    gioVao > start
+                        ? gioVao
+                        : start;
+
+                var stop =
+                    gioRa < end
+                        ? gioRa
+                        : end;
 
                 // Chia ca theo từng ngày.
                 while (cursor < stop)
                 {
-                    var ngayTiepTheo = cursor.Date.AddDays(1);
+                    var ngayTiepTheo =
+                        cursor.Date.AddDays(1);
 
-                    var ketThuc = stop < ngayTiepTheo
-                        ? stop
-                        : ngayTiepTheo;
+                    var ketThuc =
+                        stop < ngayTiepTheo
+                            ? stop
+                            : ngayTiepTheo;
 
                     var soGiay = (long)(
                         ketThuc - cursor
                     ).TotalSeconds;
 
                     var mucLuong = mucLuongs
-                        .Where(m => m.NgayApDung.Date <= cursor.Date)
-                        .OrderByDescending(m => m.NgayApDung)
+                        .Where(m =>
+                            m.NgayApDung.Date <=
+                            cursor.Date)
+                        .OrderByDescending(m =>
+                            m.NgayApDung)
                         .FirstOrDefault();
 
                     if (mucLuong == null)
@@ -400,8 +1127,9 @@ namespace RestoRevenue.API.Services
                         result.DuDieuKienLuu = false;
 
                         result.CanhBao.Add(
-                            "Chưa có mức lương áp dụng ngày " +
-                            cursor.ToString("dd/MM/yyyy") + ".");
+                            "Chưa có mức lương áp dụng ngày "
+                            + cursor.ToString("dd/MM/yyyy")
+                            + ".");
 
                         cursor = ketThuc;
                         continue;
@@ -410,22 +1138,41 @@ namespace RestoRevenue.API.Services
                     if (soGiay > 0)
                     {
                         decimal thanhTien = Math.Round(
-                            soGiay * mucLuong.LuongTheoGio / 3600m,
+                            soGiay *
+                            mucLuong.LuongTheoGio /
+                            3600m,
                             2,
                             MidpointRounding.AwayFromZero);
 
                         result.ChiTiet.Add(
                             new ChiTietLuongResponseDTO
                             {
-                                MaXacNhan = ca.MaXacNhan,
-                                MaMucLuong = mucLuong.MaMucLuong,
-                                MaChiNhanh = ca.MaChiNhanh,
-                                NgayLam = cursor.Date,
-                                GioBatDau = cursor,
-                                GioKetThuc = ketThuc,
-                                SoGiayLam = soGiay,
-                                LuongTheoGio = mucLuong.LuongTheoGio,
-                                ThanhTien = thanhTien
+                                MaXacNhan =
+                                    ca.MaXacNhan,
+
+                                MaMucLuong =
+                                    mucLuong.MaMucLuong,
+
+                                MaChiNhanh =
+                                    ca.MaChiNhanh,
+
+                                NgayLam =
+                                    cursor.Date,
+
+                                GioBatDau =
+                                    cursor,
+
+                                GioKetThuc =
+                                    ketThuc,
+
+                                SoGiayLam =
+                                    soGiay,
+
+                                LuongTheoGio =
+                                    mucLuong.LuongTheoGio,
+
+                                ThanhTien =
+                                    thanhTien
                             });
                     }
 
@@ -453,7 +1200,7 @@ namespace RestoRevenue.API.Services
                 end);
 
             // =====================================
-            // ĐIỀU CHỈNH THƯỞNG, PHẠT, HỖ TRỢ
+            // THƯỞNG, PHẠT, HỖ TRỢ
             // =====================================
 
             await NapDieuChinh(result);
@@ -462,111 +1209,83 @@ namespace RestoRevenue.API.Services
             // KIỂM TRA GIỜ CÔNG CHỜ DUYỆT
             // =====================================
 
-            result.SoCaChoDuyet = await TruyVanGioCong()
-                .CountAsync(x =>
-                    x.MaNhanVien == maNhanVien &&
-                    x.TrangThai == "ChoDuyet" &&
-                    x.GioVaoDeXuat < end &&
-                    x.GioRaDeXuat > start);
+            result.SoCaChoDuyet =
+                await TruyVanGioCong()
+                    .CountAsync(x =>
+                        x.MaNhanVien == maNhanVien &&
+                        x.TrangThai == "ChoDuyet" &&
+                        x.GioVaoDeXuat < end &&
+                        x.GioRaDeXuat > start);
 
             // =====================================
-            // KIỂM TRA CHẤM CÔNG CHƯA XÁC NHẬN
+            // CHẤM CÔNG CHƯA XÁC NHẬN - ĐÃ SỬA
             // =====================================
 
-            var records = await _context.ChamCongs
-                .AsNoTracking()
-                .Where(c =>
-                    c.MaNhanVien == maNhanVien &&
-                    c.ThoiGian >= start &&
-                    c.ThoiGian < end)
-                .ToListAsync();
+            result.DanhSachChamCongChuaXacNhan =
+                await LayChamCongChuaXacNhan(
+                    maNhanVien,
+                    thang,
+                    nam);
 
-            var truocKy = await _context.ChamCongs
-                .AsNoTracking()
-                .Where(c =>
-                    c.MaNhanVien == maNhanVien &&
-                    c.ThoiGian < start)
-                .OrderByDescending(c => c.ThoiGian)
-                .ThenByDescending(c => c.MaChamCong)
-                .FirstOrDefaultAsync();
-
-            var sauKy = await _context.ChamCongs
-                .AsNoTracking()
-                .Where(c =>
-                    c.MaNhanVien == maNhanVien &&
-                    c.ThoiGian >= end)
-                .OrderBy(c => c.ThoiGian)
-                .ThenBy(c => c.MaChamCong)
-                .FirstOrDefaultAsync();
-
-            if (truocKy?.LoaiChamCong == "VaoCa" &&
-                (records.Count > 0 ||
-                 sauKy?.LoaiChamCong == "RaCa" ||
-                 sauKy == null))
-            {
-                records.Add(truocKy);
-            }
-
-            var allApproved = await TruyVanGioCong()
-                .Where(x =>
-                    x.MaNhanVien == maNhanVien &&
-                    x.TrangThai == "DaDuyet")
-                .ToListAsync();
-
-            var confirmedIds = new HashSet<int>();
-
-            foreach (var ca in allApproved)
-            {
-                if (ca.MaChamCongVao.HasValue)
-                    confirmedIds.Add(ca.MaChamCongVao.Value);
-
-                if (ca.MaChamCongRa.HasValue)
-                    confirmedIds.Add(ca.MaChamCongRa.Value);
-            }
-
+            // Số cảnh báo luôn khớp với danh sách.
             result.SoChamCongChuaXacNhan =
-                records.Count(c =>
-                    !confirmedIds.Contains(c.MaChamCong));
+                result.DanhSachChamCongChuaXacNhan.Count;
 
-            result.SoThuongChoXuLy = await _context.Database
-                .SqlQuery<int>(
-                    $"""
-                    SELECT COUNT(*) AS Value
-                    FROM dbo.KhenThuongViPhams
-                    WHERE MaNhanVien = {maNhanVien}
-                      AND LoaiGhiNhan = N'KhenThuong'
-                      AND TrangThai IN
-                          (N'ChoDuyet', N'CanBoSung')
-                      AND NgaySuViec >= {start}
-                      AND NgaySuViec < {end}
-                    """)
-                .SingleAsync();
+            // =====================================
+            // KIỂM TRA THƯỞNG CHƯA XỬ LÝ
+            // =====================================
+
+            result.SoThuongChoXuLy =
+                await _context.Database
+                    .SqlQuery<int>(
+                        $"""
+                        SELECT COUNT(*) AS Value
+                        FROM dbo.KhenThuongViPhams
+                        WHERE MaNhanVien = {maNhanVien}
+                          AND LoaiGhiNhan = N'KhenThuong'
+                          AND TrangThai IN
+                              (N'ChoDuyet', N'CanBoSung')
+                          AND NgaySuViec >= {start}
+                          AND NgaySuViec < {end}
+                        """)
+                    .SingleAsync();
+
+            // =====================================
+            // TỔNG HỢP CẢNH BÁO
+            // =====================================
 
             if (result.SoCaChoDuyet > 0)
             {
                 result.CanhBao.Add(
-                    $"Có {result.SoCaChoDuyet} đề xuất giờ công chưa duyệt.");
+                    $"Có {result.SoCaChoDuyet} "
+                    + "đề xuất giờ công chưa duyệt.");
             }
 
             if (result.SoChamCongChuaXacNhan > 0)
             {
                 result.CanhBao.Add(
-                    $"Có {result.SoChamCongChuaXacNhan} lượt chấm công chưa xác nhận.");
+                    $"Có {result.SoChamCongChuaXacNhan} "
+                    + "lượt chấm công chưa xác nhận.");
             }
 
             if (result.SoThuongChoXuLy > 0)
             {
                 result.CanhBao.Add(
-                    $"Có {result.SoThuongChoXuLy} đề xuất thưởng chưa xử lý.");
+                    $"Có {result.SoThuongChoXuLy} "
+                    + "đề xuất thưởng chưa xử lý.");
             }
 
             if (end > now)
             {
                 result.CanhBao.Add(
-                    "Tháng chưa kết thúc, chỉ được lập bảng lương nháp.");
+                    "Tháng chưa kết thúc, "
+                    + "chỉ được lập bảng lương nháp.");
             }
 
-            if (await CoKyDaChot(maNhanVien, start, end))
+            if (await CoKyDaChot(
+                maNhanVien,
+                start,
+                end))
             {
                 result.DuDieuKienLuu = false;
 
@@ -578,6 +1297,10 @@ namespace RestoRevenue.API.Services
                 .Distinct()
                 .ToList();
 
+            // =====================================
+            // ĐIỀU KIỆN CHỐT LƯƠNG
+            // =====================================
+
             result.DuDieuKienChot =
                 result.DuDieuKienLuu &&
                 end <= now &&
@@ -588,9 +1311,9 @@ namespace RestoRevenue.API.Services
             return result;
         }
 
-        // =====================================
+        // =====================================================
         // CHI TIẾT BẢNG LƯƠNG ĐÃ LƯU
-        // =====================================
+        // =====================================================
 
         public async Task<List<ChiTietLuongResponseDTO>>
             LayChiTietDaLuu(int maBangLuong)
@@ -635,9 +1358,9 @@ namespace RestoRevenue.API.Services
                 .ToListAsync();
         }
 
-        // =====================================
+        // =====================================================
         // LƯU CHI TIẾT BẢNG LƯƠNG
-        // =====================================
+        // =====================================================
 
         public async Task LuuChiTiet(
             int maBangLuong,
@@ -716,18 +1439,25 @@ namespace RestoRevenue.API.Services
             }
         }
 
-        // =====================================
+        // =====================================================
         // SO SÁNH DỮ LIỆU KHI CHỐT
-        // =====================================
+        // =====================================================
 
         public async Task<bool> BangLuongConHopLe(
             BangLuongResponseDTO bangLuong,
             TamTinhLuongResponseDTO result)
         {
-            if (bangLuong.TongSoGiayLam != result.TongSoGiayLam ||
-                bangLuong.TongTienLuong != result.TongTienLuong ||
-                bangLuong.TongTienThuong != result.TongTienThuong ||
-                bangLuong.TongThanhToan != result.TongThanhToan)
+            if (bangLuong.TongSoGiayLam !=
+                    result.TongSoGiayLam ||
+
+                bangLuong.TongTienLuong !=
+                    result.TongTienLuong ||
+
+                bangLuong.TongTienThuong !=
+                    result.TongTienThuong ||
+
+                bangLuong.TongThanhToan !=
+                    result.TongThanhToan)
             {
                 return false;
             }
@@ -773,20 +1503,33 @@ namespace RestoRevenue.API.Services
                 x.NgaySuViec,
                 x.SoTienThuong));
 
-            var oldAdjustments = await LayDieuChinhLuong(
-                bangLuong.MaNhanVien,
-                bangLuong.Thang,
-                bangLuong.Nam);
+            var oldAdjustments =
+                await LayDieuChinhLuong(
+                    bangLuong.MaNhanVien,
+                    bangLuong.Thang,
+                    bangLuong.Nam);
 
-            var currentAdjustments = result.DieuChinh;
+            var currentAdjustments =
+                result.DieuChinh;
 
             bool sameAdjustments =
-                oldAdjustments.Count == currentAdjustments.Count &&
-                oldAdjustments.Zip(currentAdjustments).All(pair =>
-                    pair.First.MaDieuChinh == pair.Second.MaDieuChinh &&
-                    pair.First.LoaiKhoan == pair.Second.LoaiKhoan &&
-                    pair.First.SoTien == pair.Second.SoTien &&
-                    pair.First.NoiDung == pair.Second.NoiDung);
+                oldAdjustments.Count ==
+                    currentAdjustments.Count &&
+
+                oldAdjustments
+                    .Zip(currentAdjustments)
+                    .All(pair =>
+                        pair.First.MaDieuChinh ==
+                            pair.Second.MaDieuChinh &&
+
+                        pair.First.LoaiKhoan ==
+                            pair.Second.LoaiKhoan &&
+
+                        pair.First.SoTien ==
+                            pair.Second.SoTien &&
+
+                        pair.First.NoiDung ==
+                            pair.Second.NoiDung);
 
             return a.SequenceEqual(b) &&
                    c.SequenceEqual(d) &&

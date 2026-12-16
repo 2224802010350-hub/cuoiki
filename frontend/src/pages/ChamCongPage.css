@@ -1304,3 +1304,684 @@
     animation: none !important;
   }
 }
+/* =====================================================
+   CHẤM CÔNG CẦN XỬ LÝ
+===================================================== */
+
+.cc-review {
+  --review-green: #155738;
+  --review-dark: #103f2d;
+  --review-gold: #c6a66b;
+  --review-cream: #faf8f1;
+  --review-border: #e1e7db;
+  --review-muted: #718077;
+
+  min-width: 0;
+  animation: ccReviewFadeIn 0.25s ease;
+}
+
+@keyframes ccReviewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cc-review,
+.cc-review * {
+  box-sizing: border-box;
+}
+
+/* =====================================================
+   TIÊU ĐỀ
+===================================================== */
+
+.cc-review .cc-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.cc-review .cc-heading small {
+  color: #98773f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.cc-review .cc-heading h2 {
+  color: var(--review-dark);
+  font-size: 25px;
+  font-weight: 800;
+  margin: 7px 0;
+  letter-spacing: -0.6px;
+}
+
+.cc-review .cc-heading p {
+  color: var(--review-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* =====================================================
+   BỘ LỌC
+===================================================== */
+
+.cc-review .cc-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(220px, 2fr)
+    minmax(100px, 1fr)
+    minmax(100px, 1fr)
+    auto;
+
+  align-items: end;
+  gap: 14px;
+
+  padding: 20px;
+  margin-bottom: 24px;
+
+  background: var(--review-cream);
+  border: 1px solid var(--review-border);
+  border-radius: 14px;
+}
+
+.cc-review .cc-filters label,
+.cc-review-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  min-width: 0;
+
+  color: var(--review-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cc-review .cc-filters input,
+.cc-review .cc-filters select,
+.cc-review-modal input,
+.cc-review-modal textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 11px 13px;
+
+  background: #fff;
+  color: #263b30;
+
+  border: 1px solid #dce3d8;
+  border-radius: 9px;
+
+  font-family: inherit;
+  font-size: 14px;
+
+  outline: none;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.cc-review .cc-filters input:focus,
+.cc-review .cc-filters select:focus,
+.cc-review-modal input:focus,
+.cc-review-modal textarea:focus {
+  border-color: var(--review-green);
+  box-shadow: 0 0 0 3px rgba(21, 87, 56, 0.09);
+}
+
+.cc-review .cc-filters .cc-btn {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+/* =====================================================
+   THỐNG KÊ CẦN XỬ LÝ
+===================================================== */
+
+.cc-review-summary {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+
+  padding: 19px 22px;
+  margin: 20px 0;
+
+  background: #f0f5ed;
+  border: 1px solid #dbe7d8;
+  border-left: 4px solid var(--review-green);
+  border-radius: 12px;
+}
+
+.cc-review-summary strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 56px;
+  height: 56px;
+  padding: 0 12px;
+
+  color: #fff;
+  background: var(--review-green);
+
+  border-radius: 13px;
+
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.cc-review-summary span {
+  color: var(--review-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* =====================================================
+   DANH SÁCH CHẤM CÔNG
+===================================================== */
+
+.cc-review-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.cc-review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+
+  min-width: 0;
+  padding: 22px;
+
+  background: #fff;
+  border: 1px solid var(--review-border);
+  border-radius: 16px;
+
+  box-shadow: 0 4px 15px rgba(16, 63, 45, 0.035);
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.cc-review-card:hover {
+  border-color: #b8cbb8;
+  box-shadow: 0 7px 22px rgba(16, 63, 45, 0.07);
+}
+
+/* =====================================================
+   THÔNG TIN NHÂN VIÊN
+===================================================== */
+
+.cc-review-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cc-review-header > div {
+  min-width: 0;
+}
+
+.cc-review-header small {
+  color: #9a7b47;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.cc-review-header h3 {
+  margin: 6px 0;
+
+  color: var(--review-dark);
+
+  font-size: 18px;
+  font-weight: 800;
+
+  overflow-wrap: anywhere;
+}
+
+.cc-review-header p {
+  margin: 0;
+
+  color: var(--review-muted);
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cc-review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 7px 11px;
+
+  background: #fff5df;
+  color: #926521;
+
+  border: 1px solid #efdbad;
+  border-radius: 30px;
+
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cc-review-badge::before {
+  content: "";
+
+  width: 7px;
+  height: 7px;
+
+  background: #c89436;
+  border-radius: 50%;
+}
+
+/* =====================================================
+   CẢNH BÁO
+===================================================== */
+
+.cc-review-warning {
+  position: relative;
+
+  padding: 14px 15px 14px 39px;
+
+  background: #fff9eb;
+  color: #856026;
+
+  border: 1px solid #f0e0bc;
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.65;
+
+  overflow-wrap: anywhere;
+}
+
+.cc-review-warning::before {
+  content: "⚠";
+
+  position: absolute;
+  top: 13px;
+  left: 14px;
+
+  color: #b88832;
+  font-size: 17px;
+}
+
+/* =====================================================
+   GIỜ VÀO / GIỜ RA
+===================================================== */
+
+.cc-review-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cc-review-times > div {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+
+  min-width: 0;
+  padding: 15px;
+
+  background: #f7f9f5;
+  border: 1px solid #e5ebe1;
+  border-radius: 11px;
+}
+
+.cc-review-times small {
+  color: #758178;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cc-review-times strong {
+  color: var(--review-dark);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cc-review-card > p {
+  margin: 0;
+
+  color: #637269;
+
+  font-size: 13px;
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   NÚT THAO TÁC
+===================================================== */
+
+.cc-review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: auto;
+  padding-top: 15px;
+
+  border-top: 1px solid #edf0e9;
+}
+
+.cc-review-actions .cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 1;
+  min-height: 43px;
+
+  padding: 11px 16px;
+
+  background: #fff;
+  color: var(--review-green);
+
+  border: 1px solid #ccd9cb;
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.cc-review-actions .cc-btn:hover:not(:disabled) {
+  background: #f0f5ed;
+  border-color: var(--review-green);
+}
+
+.cc-review-actions .cc-btn.primary {
+  background: var(--review-green);
+  color: #fff;
+  border-color: var(--review-green);
+}
+
+.cc-review-actions .cc-btn.primary:hover:not(:disabled) {
+  background: var(--review-dark);
+  border-color: var(--review-dark);
+}
+
+.cc-review .cc-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   ẢNH MINH CHỨNG
+===================================================== */
+
+.cc-review-photo {
+  display: block;
+
+  width: 100%;
+  max-height: 340px;
+
+  object-fit: contain;
+
+  padding: 8px;
+
+  background: #f0f3ee;
+  border: 1px solid #e1e7dc;
+  border-radius: 12px;
+
+  animation: ccReviewFadeIn 0.2s ease;
+}
+
+/* =====================================================
+   MODAL XỬ LÝ GIỜ CÔNG
+===================================================== */
+
+.cc-review-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+
+  background: rgba(13, 34, 24, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.cc-review-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  max-height: 90dvh;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  padding: 28px;
+
+  background: #fff;
+
+  border: 1px solid #e0e7dc;
+  border-top: 5px solid var(--review-green);
+  border-radius: 18px;
+
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.18);
+
+  animation: ccReviewFadeIn 0.22s ease;
+}
+
+.cc-review-modal h2 {
+  margin: 0;
+
+  color: var(--review-dark);
+
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.cc-review-modal > p {
+  margin: 0;
+
+  color: #68786d;
+
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.cc-review-modal > p:first-of-type {
+  color: var(--review-green);
+  font-weight: 800;
+}
+
+.cc-review-modal textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.cc-review-modal textarea::placeholder {
+  color: #9ba69e;
+}
+
+.cc-review-modal .cc-review-actions {
+  margin-top: 5px;
+}
+
+.cc-review-modal .cc-alert {
+  margin: 0;
+}
+
+/* =====================================================
+   TAB CHẤM CÔNG CẦN XỬ LÝ
+===================================================== */
+
+.cc-tabs {
+  flex-wrap: wrap;
+}
+
+.cc-tabs button {
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.cc-tabs button:focus-visible,
+.cc-review button:focus-visible {
+  outline: 2px solid #c6a66b;
+  outline-offset: 3px;
+}
+
+/* =====================================================
+   RESPONSIVE TABLET
+===================================================== */
+
+@media (max-width: 1100px) {
+  .cc-review-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cc-review .cc-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =====================================================
+   RESPONSIVE MOBILE
+===================================================== */
+
+@media (max-width: 640px) {
+  .cc-review .cc-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .cc-review .cc-heading h2 {
+    font-size: 21px;
+  }
+
+  .cc-review .cc-heading .cc-btn {
+    width: 100%;
+  }
+
+  .cc-review .cc-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .cc-review .cc-filters label:first-child,
+  .cc-review .cc-filters > button {
+    grid-column: 1 / -1;
+  }
+
+  .cc-review-summary {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .cc-review-summary strong {
+    min-width: 45px;
+    height: 45px;
+    font-size: 23px;
+  }
+
+  .cc-review-summary span {
+    font-size: 13px;
+  }
+
+  .cc-review-card {
+    padding: 16px;
+    gap: 13px;
+  }
+
+  .cc-review-header h3 {
+    font-size: 16px;
+  }
+
+  .cc-review-times {
+    gap: 8px;
+  }
+
+  .cc-review-times > div {
+    padding: 11px;
+  }
+
+  .cc-review-times strong {
+    font-size: 13px;
+  }
+
+  .cc-review-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cc-review-actions .cc-btn {
+    width: 100%;
+  }
+
+  .cc-review-overlay {
+    padding: 12px;
+  }
+
+  .cc-review-modal {
+    padding: 20px;
+    gap: 15px;
+    border-radius: 14px;
+  }
+
+  .cc-review-modal h2 {
+    font-size: 21px;
+  }
+
+  .cc-review-photo {
+    max-height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-review,
+  .cc-review *,
+  .cc-review-modal {
+    animation: none !important;
+    transition: none !important;
+  }
+}

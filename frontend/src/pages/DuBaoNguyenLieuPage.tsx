@@ -1,24 +1,28 @@
-
 import {
   useEffect,
   useRef,
   useState,
 } from "react";
 
-import { useNavigate } from "react-router-dom";
+import {
+  useSearchParams,
+} from "react-router-dom";
+
 import axios from "axios";
+
 import api from "../services/api";
 
 import DuBaoBOMTab from "./DuBaoBOMTab";
+import NhapHangTuAI from "./NhapHangTuAI";
 
 import "./QuanLyMonAnPage.css";
 import "./DoanhThuPage.css";
 import "./AIPage.css";
 import "./DuBaoNguyenLieuPage.css";
 
-// ==============================================
-// KIỂU DỮ LIỆU
-// ==============================================
+// =====================================================
+// TYPES
+// =====================================================
 
 type ChiNhanh = {
   maChiNhanh: number;
@@ -28,14 +32,21 @@ type ChiNhanh = {
 
 type NhanVien = {
   maTaiKhoan?: number;
-  tenDangNhap: string;
+  tenDangNhap?: string;
   maChiNhanh: number;
   tenChiNhanh: string;
+  trangThai?: boolean;
 };
 
-type DanhMuc = {
-  maDanhMucNguyenLieu: number;
-  tenDanhMuc: string;
+type User = {
+  maTaiKhoan?: number;
+  MaTaiKhoan?: number;
+
+  vaiTro?: string;
+  VaiTro?: string;
+
+  tenDangNhap?: string;
+  TenDangNhap?: string;
 };
 
 type DataPoint = {
@@ -46,15 +57,18 @@ type DataPoint = {
 type MoHinh = {
   maMoHinh: string;
   tenMoHinh: string;
+
   mae: number;
   rmse: number;
   wape: number | null;
+
   soNgayKiemThu: number;
   totNhat: boolean;
 };
 
-type NguyenLieuDuBao = {
+type NguyenLieu = {
   maNguyenLieu: number;
+
   tenNguyenLieu: string;
   donViTinh: string;
 
@@ -72,20 +86,22 @@ type NguyenLieuDuBao = {
   tonHienTai: number | null;
   mucTonToiThieu: number | null;
 
-  nhuCauDuBao?: number;
-  tieuDungTrungBinhNgay?: number;
+  nhuCauDuBao?: number | null;
+  tieuDungTrungBinhNgay?: number | null;
 
   deXuatNhap?: number | null;
+
   soNgayDuTon?: number | null;
 
   ngayDuKienHetHang?: string | null;
 
-  donGiaNhapGanNhat: number | null;
+  donGiaNhapGanNhat?: number | null;
   chiPhiNhapDuKien?: number | null;
 
   trangThai: string;
 
   soSanhMoHinh?: MoHinh[];
+
   lichSu?: DataPoint[];
   duBao?: DataPoint[];
 };
@@ -105,162 +121,42 @@ type KetQua = {
   soChuaDuDuLieu: number;
 
   soCanNhap: number;
+
   soChuaCoTonKho: number;
   soChuaCoGiaNhap: number;
 
   tongChiPhiNhapDuKien: number;
 
-  danhSach: NguyenLieuDuBao[];
+  danhSach: NguyenLieu[];
 
-  ghiChu: string;
+  ghiChu?: string;
 };
 
-type User = {
-  maTaiKhoan?: number;
+type MucDo =
+  | "HetHang"
+  | "NguyCap"
+  | "SapHet"
+  | "CanNhap"
+  | "AnToan"
+  | "ChuaXacDinh";
 
-  vaiTro?: string;
-  VaiTro?: string;
-
-  tenDangNhap?: string;
-  TenDangNhap?: string;
-};
-
-type IconName =
-  | "spark"
-  | "chart"
-  | "package"
-  | "money"
-  | "calendar"
+type BoLoc =
+  | "all"
+  | "urgent"
   | "warning"
-  | "check"
-  | "search"
-  | "settings"
-  | "clock"
-  | "close"
-  | "layers"
-  | "arrow";
+  | "safe"
+  | "unknown"
+  | "risk";
 
-// ==============================================
-// ICON SVG
-// ==============================================
+type TrangThaiTai = {
+  key: string;
+  data: KetQua | null;
+  error: string;
+};
 
-function Icon({
-  name,
-  size = 22,
-}: {
-  name: IconName;
-  size?: number;
-}) {
-  const paths: Record<IconName, React.ReactNode> = {
-    spark: (
-      <>
-        <path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z" />
-        <path d="M19 2v4M17 4h4" />
-      </>
-    ),
-
-    chart: (
-      <>
-        <path d="M3 3v18h18M7 16l5-6 4 3 5-8" />
-        <path d="M16 5h5v5" />
-      </>
-    ),
-
-    package: (
-      <>
-        <path d="m12 3 9 5v9l-9 5-9-5V8Z" />
-        <path d="m3 8 9 5 9-5M12 13v9M7 5.8l9 5" />
-      </>
-    ),
-
-    money: (
-      <>
-        <rect x="2" y="5" width="20" height="14" rx="2" />
-        <circle cx="12" cy="12" r="3" />
-        <path d="M6 9h.01M18 15h.01" />
-      </>
-    ),
-
-    calendar: (
-      <>
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M7 3v4M17 3v4M3 10h18" />
-      </>
-    ),
-
-    warning: (
-      <>
-        <path d="m12 3 10 18H2Z" />
-        <path d="M12 9v5M12 17h.01" />
-      </>
-    ),
-
-    check: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="m8 12 3 3 5-6" />
-      </>
-    ),
-
-    search: (
-      <>
-        <circle cx="10" cy="10" r="6" />
-        <path d="m15 15 6 6" />
-      </>
-    ),
-
-    settings: (
-      <>
-        <path d="M4 6h16M4 12h16M4 18h16" />
-        <circle cx="9" cy="6" r="2" fill="white" />
-        <circle cx="15" cy="12" r="2" fill="white" />
-        <circle cx="10" cy="18" r="2" fill="white" />
-      </>
-    ),
-
-    clock: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l4 2" />
-      </>
-    ),
-
-    close: (
-      <path d="m6 6 12 12M18 6 6 18" />
-    ),
-
-    layers: (
-      <>
-        <path d="m12 3 10 5-10 5L2 8Z" />
-        <path d="m2 12 10 5 10-5M2 16l10 5 10-5" />
-      </>
-    ),
-
-    arrow: (
-      <path d="M4 12h16m-6-6 6 6-6 6" />
-    ),
-  };
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {paths[name]}
-    </svg>
-  );
-}
-
-// ==============================================
-// HÀM TIỆN ÍCH
-// ==============================================
+// =====================================================
+// HELPERS
+// =====================================================
 
 function layUser(): User {
   try {
@@ -272,19 +168,13 @@ function layUser(): User {
   }
 }
 
-function laChuQuan() {
-  const user = layUser();
-
-  return (
-    (user.vaiTro || user.VaiTro) === "ChuQuan"
-  );
-}
-
 function so(value?: number | null) {
   if (
     value == null ||
     !Number.isFinite(value)
-  ) return "—";
+  ) {
+    return "—";
+  }
 
   return value.toLocaleString("vi-VN", {
     maximumFractionDigits: 2,
@@ -295,22 +185,37 @@ function tien(value?: number | null) {
   if (
     value == null ||
     !Number.isFinite(value)
-  ) return "—";
+  ) {
+    return "—";
+  }
 
-  return (
-    Math.round(value)
-      .toLocaleString("vi-VN") + " đ"
-  );
+  return new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function soLuong(
+  value: number | null | undefined,
+  donVi: string
+) {
+  return value == null
+    ? "—"
+    : `${so(value)} ${donVi}`;
 }
 
 function ngay(value?: string | null) {
   if (!value) return "—";
 
-  return value
-    .substring(0, 10)
-    .split("-")
-    .reverse()
-    .join("/");
+  const parts = value
+    .slice(0, 10)
+    .split("-");
+
+  if (parts.length !== 3)
+    return value;
+
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 function boDau(value: string) {
@@ -319,643 +224,386 @@ function boDau(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
-    .toLowerCase();
+    .toLowerCase()
+    .trim();
 }
 
-function layLoi(error: unknown): string {
+function layLoi(error: unknown) {
   if (axios.isAxiosError(error)) {
-
-    if (error.response?.status === 401)
-      return "Phiên đăng nhập đã hết hạn.";
-
-    if (error.response?.status === 403)
-      return "Bạn không có quyền truy cập chức năng hoặc chi nhánh này.";
-
-    if (
-      typeof error.response?.data?.message
-        === "string"
-    ) {
-      return error.response.data.message;
-    }
-
-    return error.response
-      ? `Lỗi API: ${error.response.status}`
-      : "Không thể kết nối Backend.";
+    return (
+      error.response?.data?.message ||
+      error.response?.data?.title ||
+      "Không thể kết nối với máy chủ."
+    );
   }
 
-  return error instanceof Error
-    ? error.message
-    : "Không thể tải dữ liệu.";
+  if (error instanceof Error)
+    return error.message;
+
+  return "Đã xảy ra lỗi.";
 }
 
-function soSanhUuTien(
-  a: NguyenLieuDuBao,
-  b: NguyenLieuDuBao
-) {
-  const rank: Record<string, number> = {
-    HetHang: 0,
-    CanNhap: 1,
-    ChuaCoTonKho: 2,
-    DuTon: 3,
-    ChuaDuDuLieu: 4,
-  };
+// =====================================================
+// PHÂN LOẠI NGUY CƠ
+// =====================================================
+
+function layMucDo(
+  item: NguyenLieu
+): MucDo {
+  const ton = item.tonHienTai;
+  const toiThieu = item.mucTonToiThieu;
+  const soNgayDuTon = item.soNgayDuTon;
+
+  if (ton == null)
+    return "ChuaXacDinh";
+
+  if (ton <= 0)
+    return "HetHang";
+
+  if (
+    item.trangThai === "NguyCap" ||
+    (
+      soNgayDuTon != null &&
+      soNgayDuTon <= 1
+    )
+  ) {
+    return "NguyCap";
+  }
+
+  if (
+    (
+      toiThieu != null &&
+      ton <= toiThieu
+    ) ||
+    item.trangThai === "SapHet" ||
+    (
+      soNgayDuTon != null &&
+      soNgayDuTon <= 3
+    )
+  ) {
+    return "SapHet";
+  }
+
+  if (
+    (item.deXuatNhap ?? 0) > 0 ||
+    item.trangThai === "CanNhap"
+  ) {
+    return "CanNhap";
+  }
+
+  if (
+    !item.duDuLieu ||
+    toiThieu == null
+  ) {
+    return "ChuaXacDinh";
+  }
+
+  return "AnToan";
+}
+
+const MUC_DO_LABEL: Record<
+  MucDo,
+  string
+> = {
+  HetHang: "Hết hàng",
+  NguyCap: "Nguy cấp",
+  SapHet: "Sắp hết",
+  CanNhap: "Cần nhập",
+  AnToan: "An toàn",
+  ChuaXacDinh: "Chưa xác định",
+};
+
+const MUC_DO_ORDER: Record<
+  MucDo,
+  number
+> = {
+  HetHang: 0,
+  NguyCap: 1,
+  SapHet: 2,
+  CanNhap: 3,
+  ChuaXacDinh: 4,
+  AnToan: 5,
+};
+
+function laCanXuLy(item: NguyenLieu) {
+  const mucDo = layMucDo(item);
 
   return (
-    (rank[a.trangThai] ?? 5) -
-    (rank[b.trangThai] ?? 5) ||
-
-    (a.soNgayDuTon ?? Infinity) -
-    (b.soNgayDuTon ?? Infinity) ||
-
-    a.tenNguyenLieu.localeCompare(
-      b.tenNguyenLieu,
-      "vi",
-      { numeric: true }
-    )
+    mucDo === "HetHang" ||
+    mucDo === "NguyCap" ||
+    mucDo === "SapHet" ||
+    mucDo === "CanNhap"
   );
 }
 
-// ==============================================
-// TRẠNG THÁI
-// ==============================================
+function lyDoCanhBao(
+  item: NguyenLieu
+) {
+  const mucDo = layMucDo(item);
 
-function TrangThai({
-  value,
+  const donVi = item.donViTinh;
+
+  if (mucDo === "HetHang") {
+    return "Nguyên liệu đã hết hàng. Cần kiểm tra và bổ sung.";
+  }
+
+  if (mucDo === "NguyCap") {
+    return item.soNgayDuTon != null
+      ? `Dự kiến chỉ đủ sử dụng trong ${so(
+          item.soNgayDuTon
+        )} ngày.`
+      : "Nguyên liệu có nguy cơ hết hàng cao.";
+  }
+
+  if (
+    item.tonHienTai != null &&
+    item.mucTonToiThieu != null &&
+    item.tonHienTai <=
+      item.mucTonToiThieu
+  ) {
+    return (
+      `Tồn kho ${so(item.tonHienTai)} ${donVi} ` +
+      "đã chạm hoặc thấp hơn mức tối thiểu " +
+      `${so(item.mucTonToiThieu)} ${donVi}.`
+    );
+  }
+
+  if (mucDo === "SapHet") {
+    return "Nguyên liệu có nguy cơ thiếu trong những ngày tới.";
+  }
+
+  if (mucDo === "CanNhap") {
+    return (
+      `Dự báo cần bổ sung ${so(
+        item.deXuatNhap
+      )} ${donVi} trong kỳ đã chọn.`
+    );
+  }
+
+  if (mucDo === "ChuaXacDinh") {
+    return "Chưa đủ dữ liệu tồn kho hoặc lịch sử tiêu dùng.";
+  }
+
+  return "Chưa phát hiện nguy cơ thiếu nguyên liệu trong kỳ dự báo.";
+}
+
+function dungBoLoc(
+  item: NguyenLieu,
+  filter: BoLoc
+) {
+  const mucDo = layMucDo(item);
+
+  switch (filter) {
+    case "urgent":
+      return (
+        mucDo === "HetHang" ||
+        mucDo === "NguyCap"
+      );
+
+    case "warning":
+      return (
+        mucDo === "SapHet" ||
+        mucDo === "CanNhap"
+      );
+
+    case "safe":
+      return mucDo === "AnToan";
+
+    case "unknown":
+      return mucDo === "ChuaXacDinh";
+
+    case "risk":
+      return laCanXuLy(item);
+
+    default:
+      return true;
+  }
+}
+
+// =====================================================
+// STATUS BADGE
+// =====================================================
+
+function StatusBadge({
+  item,
 }: {
-  value: string;
+  item: NguyenLieu;
 }) {
-  const labels: Record<string, string> = {
-    DuTon: "Đủ tồn kho",
-    CanNhap: "Cần nhập thêm",
-    HetHang: "Hết hàng",
-    ChuaDuDuLieu: "Thiếu dữ liệu",
-    ChuaCoTonKho: "Chưa có tồn kho",
-  };
-
-  const color =
-    value === "DuTon"
-      ? "success"
-      : value === "HetHang"
-        ? "danger"
-        : value === "CanNhap"
-          ? "warning"
-          : "neutral";
+  const mucDo = layMucDo(item);
 
   return (
-    <span className={`dba-status ${color}`}>
-      {labels[value] || value}
+    <span
+      className={
+        `rring-status ${mucDo}`
+      }
+    >
+      <span className="rring-status-dot" />
+
+      {MUC_DO_LABEL[mucDo]}
     </span>
   );
 }
 
-// ==============================================
+// =====================================================
 // THẺ THỐNG KÊ
-// ==============================================
+// =====================================================
 
-function Stat({
-  label,
+function StatCard({
+  title,
   value,
   note,
-  icon = "package",
-  color = "green",
+  color,
+  active,
+  onClick,
 }: {
-  label: string;
-  value: string;
-  note?: string;
-  icon?: IconName;
-  color?: "green" | "gold" | "red" | "blue";
+  title: string;
+  value: number;
+  note: string;
+  color: string;
+  active: boolean;
+  onClick: () => void;
 }) {
   return (
-    <article className={`dba-stat ${color}`}>
+    <button
+      type="button"
+      className={
+        `rring-stat ${color}` +
+        (active ? " selected" : "")
+      }
+      onClick={onClick}
+      aria-pressed={active}
+    >
+      <span>{title}</span>
 
-      <div className="dba-stat-icon">
-        <Icon name={icon} />
-      </div>
+      <strong>
+        {so(value)}
+      </strong>
 
-      <div className="dba-stat-content">
-
-        <span>{label}</span>
-
-        <strong>{value}</strong>
-
-        {note && <small>{note}</small>}
-
-      </div>
-
-    </article>
+      <small>
+        {note}
+      </small>
+    </button>
   );
 }
 
-// ==============================================
-// BIỂU ĐỒ LỊCH SỬ VÀ DỰ BÁO
-// ==============================================
+// =====================================================
+// CHI TIẾT CHỈ SỐ
+// =====================================================
 
-function BieuDo({
-  history,
-  forecast,
-  donViTinh,
+function Info({
+  label,
+  value,
 }: {
-  history: DataPoint[];
-  forecast: DataPoint[];
-  donViTinh: string;
+  label: string;
+  value: string;
 }) {
-  const actual = history.slice(-30);
-
-  const data = [
-    ...actual,
-    ...forecast,
-  ];
-
-  if (!actual.length || !forecast.length) {
-    return (
-      <div className="dba-empty">
-
-        <Icon name="chart" size={34} />
-
-        <strong>
-          Chưa có đủ dữ liệu biểu đồ
-        </strong>
-
-      </div>
-    );
-  }
-
-  const width = 850;
-  const height = 310;
-
-  const left = 65;
-  const right = 28;
-  const top = 30;
-  const bottom = 45;
-
-  const cw = width - left - right;
-  const ch = height - top - bottom;
-
-  const max =
-    Math.max(
-      1,
-      ...data.map(d => d.giaTri)
-    ) * 1.12;
-
-  const x = (i: number) =>
-    left +
-    i * cw /
-    Math.max(1, data.length - 1);
-
-  const y = (v: number) =>
-    top + ch * (1 - v / max);
-
-  const actualLine = actual
-    .map((d, i) =>
-      `${x(i)},${y(d.giaTri)}`
-    )
-    .join(" ");
-
-  const forecastLine = [
-    `${x(actual.length - 1)},${y(
-      actual[actual.length - 1].giaTri
-    )}`,
-
-    ...forecast.map(
-      (d, i) =>
-        `${x(actual.length + i)},${y(d.giaTri)}`
-    ),
-  ].join(" ");
-
-  const area = [
-    `${left},${top + ch}`,
-    actualLine,
-    `${x(actual.length - 1)},${top + ch}`,
-  ].join(" ");
-
-  const boundary = x(actual.length - 1);
-
-  const step = Math.max(
-    1,
-    Math.ceil(data.length / 9)
-  );
-
   return (
-    <div className="dba-chart-box">
-
-      <div className="dba-chart-unit">
-
-        Đơn vị: {donViTinh}
-
-      </div>
-
-      <div className="dba-chart-scroll">
-
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="dba-line-chart"
-          role="img"
-          aria-label="Biểu đồ lịch sử tiêu dùng và nhu cầu dự báo"
-        >
-
-          <rect
-            x={boundary}
-            y={top}
-            width={width - right - boundary}
-            height={ch}
-            fill="#fcf3dc"
-            rx="4"
-          />
-
-          {[0, 1, 2, 3, 4].map(v => (
-
-            <g key={v}>
-
-              <line
-                x1={left}
-                x2={width - right}
-                y1={y(max * v / 4)}
-                y2={y(max * v / 4)}
-                stroke="#dce5dc"
-                strokeDasharray="4 4"
-              />
-
-              <text
-                x={left - 12}
-                y={y(max * v / 4) + 4}
-                textAnchor="end"
-                fontSize="11"
-                fill="#748176"
-              >
-                {so(max * v / 4)}
-              </text>
-
-            </g>
-
-          ))}
-
-          <polygon
-            points={area}
-            fill="#155738"
-            opacity=".07"
-          />
-
-          <line
-            x1={boundary}
-            x2={boundary}
-            y1={top}
-            y2={top + ch}
-            stroke="#ad914d"
-            strokeDasharray="5 5"
-          />
-
-          <text
-            x={boundary + 8}
-            y={top - 10}
-            fontSize="11"
-            fill="#98732d"
-          >
-            Dự báo
-          </text>
-
-          <polyline
-            points={actualLine}
-            fill="none"
-            stroke="#23744e"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-
-          <polyline
-            points={forecastLine}
-            fill="none"
-            stroke="#c18a25"
-            strokeWidth="2.5"
-            strokeDasharray="6 4"
-            strokeLinejoin="round"
-          />
-
-          {data.map((d, i) => (
-
-            <g key={`${d.ngay}-${i}`}>
-
-              <circle
-                cx={x(i)}
-                cy={y(d.giaTri)}
-                r={3}
-                fill={
-                  i < actual.length
-                    ? "#23744e"
-                    : "#c18a25"
-                }
-                stroke="white"
-                strokeWidth="1"
-              >
-
-                <title>
-
-                  {ngay(d.ngay)}:
-                  {" "}
-                  {so(d.giaTri)}
-                  {" "}
-                  {donViTinh}
-
-                </title>
-
-              </circle>
-
-              {i % step === 0 && (
-
-                <text
-                  x={x(i)}
-                  y={height - 15}
-                  fontSize="11"
-                  textAnchor="middle"
-                  fill="#748176"
-                >
-
-                  {ngay(d.ngay).substring(0, 5)}
-
-                </text>
-
-              )}
-
-            </g>
-
-          ))}
-
-        </svg>
-
-      </div>
-
-      <div className="dba-chart-legend">
-
-        <span>
-          <i className="actual" />
-          Tiêu dùng đã ghi nhận
-        </span>
-
-        <span>
-          <i className="forecast" />
-          Nhu cầu dự báo
-        </span>
-
-      </div>
-
+    <div className="rring-info">
+      <span>{label}</span>
+      <strong>{value}</strong>
     </div>
   );
 }
 
-// ==============================================
-// BIỂU ĐỒ MỨC ĐỘ ĐẦY ĐỦ DỮ LIỆU
-// ==============================================
+// =====================================================
+// BIỂU ĐỒ ĐƠN GIẢN
+// =====================================================
 
-function BieuDoDuLieu({
-  result,
-}: {
-  result: KetQua;
-}) {
-  const total =
-    result.soDuDuLieu +
-    result.soChuaDuDuLieu;
-
-  const rate = total
-    ? result.soDuDuLieu / total * 100
-    : 0;
-
-  return (
-    <section className="dba-panel">
-
-      <div className="dba-panel-heading">
-
-        <div>
-
-          <h2>Độ bao phủ dữ liệu</h2>
-
-          <p>
-            Tỷ lệ nguyên liệu đủ điều kiện dự báo
-          </p>
-
-        </div>
-
-        <div className="dba-panel-icon">
-
-          <Icon name="layers" />
-
-        </div>
-
-      </div>
-
-      <div className="dba-donut-layout">
-
-        <div
-          className="dba-donut"
-          style={{
-            background: `conic-gradient(
-              #155738 0% ${rate}%,
-              #e5eae1 ${rate}% 100%
-            )`,
-          }}
-        >
-
-          <div>
-
-            <small>Đủ dữ liệu</small>
-
-            <strong>
-              {total ? `${Math.round(rate)}%` : "—"}
-            </strong>
-
-            <span>
-
-              {result.soDuDuLieu}/{total} mặt hàng
-
-            </span>
-
-          </div>
-
-        </div>
-
-        <div className="dba-donut-legend">
-
-          <div>
-
-            <i className="green" />
-
-            <span>Đủ dữ liệu</span>
-
-            <strong>
-              {so(result.soDuDuLieu)}
-            </strong>
-
-          </div>
-
-          <div>
-
-            <i className="gray" />
-
-            <span>Thiếu dữ liệu</span>
-
-            <strong>
-              {so(result.soChuaDuDuLieu)}
-            </strong>
-
-          </div>
-
-        </div>
-
-      </div>
-
-      <p className="dba-muted">
-
-        Tỷ lệ này phản ánh độ đầy đủ dữ liệu,
-        không phải độ chính xác của dự báo AI.
-
-      </p>
-
-    </section>
-  );
-}
-
-// ==============================================
-// BIỂU ĐỒ CẦN NHẬP THEO DANH MỤC
-// ==============================================
-
-function BieuDoDanhMuc({
+function DailyChart({
   data,
+  donVi,
 }: {
-  data: NguyenLieuDuBao[];
+  data: DataPoint[];
+  donVi: string;
 }) {
-  const groups = new Map<
-    string,
-    {
-      ten: string;
-      tong: number;
-      canNhap: number;
-    }
-  >();
-
-  data.forEach(n => {
-
-    const key = String(
-      n.maDanhMucNguyenLieu ?? "none"
+  if (!data.length) {
+    return (
+      <div className="rring-empty">
+        Chưa có dữ liệu để hiển thị.
+      </div>
     );
+  }
 
-    const current = groups.get(key) || {
-      ten:
-        n.tenDanhMucNguyenLieu ||
-        "Chưa phân loại",
-
-      tong: 0,
-      canNhap: 0,
-    };
-
-    current.tong += 1;
-
-    if ((n.deXuatNhap ?? 0) > 0) {
-      current.canNhap += 1;
-    }
-
-    groups.set(key, current);
-  });
-
-  const danhSach = [...groups.values()]
-    .sort((a, b) =>
-      b.canNhap - a.canNhap ||
-      a.ten.localeCompare(b.ten, "vi")
-    );
+  const max = Math.max(
+    1,
+    ...data.map((d) =>
+      Math.max(0, d.giaTri)
+    )
+  );
 
   return (
-    <section className="dba-panel">
+    <div className="rring-chart">
+      {data.map((d, index) => (
+        <div
+          className="rring-chart-row"
+          key={`${d.ngay}-${index}`}
+        >
+          <span>
+            {ngay(d.ngay)}
+          </span>
 
-      <div className="dba-panel-heading">
-
-        <div>
-
-          <h2>Nhu cầu nhập theo nhóm</h2>
-
-          <p>
-            Số mặt hàng cần nhập trong từng danh mục
-          </p>
-
-        </div>
-
-        <div className="dba-panel-icon">
-
-          <Icon name="chart" />
-
-        </div>
-
-      </div>
-
-      <div className="dba-category-chart">
-
-        {danhSach.map(g => (
-
-          <article key={g.ten}>
-
-            <div className="dba-bar-label">
-
-              <strong>{g.ten}</strong>
-
-              <span>
-
-                <b>{g.canNhap}</b>
-                /{g.tong} mặt hàng
-
-              </span>
-
-            </div>
-
-            <div className="dba-bar-track">
-
-              <span
-                style={{
-                  width: `${
-                    g.tong
-                      ? g.canNhap / g.tong * 100
-                      : 0
-                  }%`,
-                }}
-              />
-
-            </div>
-
-          </article>
-
-        ))}
-
-        {!danhSach.length && (
-
-          <div className="dba-empty">
-
-            Chưa có dữ liệu danh mục.
-
+          <div className="rring-chart-track">
+            <div
+              className="rring-chart-fill"
+              style={{
+                width: `${
+                  Math.max(
+                    0,
+                    d.giaTri
+                  ) / max * 100
+                }%`,
+              }}
+            />
           </div>
 
-        )}
-
-      </div>
-
-    </section>
+          <strong>
+            {soLuong(d.giaTri, donVi)}
+          </strong>
+        </div>
+      ))}
+    </div>
   );
 }
 
-// ==============================================
+// =====================================================
 // MODAL CHI TIẾT NGUYÊN LIỆU
-// ==============================================
+// =====================================================
 
 function ChiTietNguyenLieu({
   item,
+  maChiNhanh,
+  tenChiNhanh,
   onClose,
+  onNhapThanhCong,
 }: {
-  item: NguyenLieuDuBao;
-  onClose: () => void;
-}) {
-  const [tab, setTab] =
-    useState<"tong-quan" | "mo-hinh" | "tung-ngay">(
-      "tong-quan"
-    );
+  item: NguyenLieu;
 
-  const closeRef =
-    useRef<HTMLButtonElement>(null);
+  maChiNhanh: number;
+  tenChiNhanh: string;
+
+  onClose: () => void;
+
+  onNhapThanhCong: (
+    result: {
+      maPhieuNhap: number;
+      tongTien: number;
+    }
+  ) => void;
+}) {
+  const dialogRef =
+    useRef<HTMLDialogElement>(null);
+
+  const [tab, setTab] = useState<
+    "du-bao" |
+    "lich-su" |
+    "mo-hinh"
+  >("du-bao");
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (!dialog)
+      return;
 
     const oldOverflow =
       document.body.style.overflow;
@@ -963,831 +611,572 @@ function ChiTietNguyenLieu({
     document.body.style.overflow =
       "hidden";
 
-    closeRef.current?.focus();
-
-    function handleEscape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onClose();
-      }
+    if (!dialog.open) {
+      dialog.showModal();
     }
 
-    window.addEventListener(
-      "keydown",
-      handleEscape
-    );
-
     return () => {
-
       document.body.style.overflow =
         oldOverflow;
 
-      window.removeEventListener(
-        "keydown",
-        handleEscape
-      );
-
+      if (dialog.open)
+        dialog.close();
     };
+  }, []);
 
-  }, [onClose]);
+  const mucDo = layMucDo(item);
 
   return (
-
-    <div
-      className="dba-overlay"
-      onMouseDown={e => {
-
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-
+    <dialog
+      ref={dialogRef}
+      className="rring-dialog"
+      aria-labelledby="rring-detail-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
       }}
     >
+      <div className="rring-detail">
 
-      <section
-        className="dba-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dba-modal-title"
-      >
+        {/* HEADER */}
 
-        <header className="dba-modal-header">
+        <header className="rring-detail-header">
+          <div>
+            <small>
+              {tenChiNhanh}
+            </small>
 
-          <div className="dba-modal-heading">
+            <h2 id="rring-detail-title">
+              {item.tenNguyenLieu}
+            </h2>
 
-            <div className="dba-modal-icon">
+            <div className="rring-detail-meta">
+              <StatusBadge item={item} />
 
-              <Icon
-                name="package"
-                size={30}
-              />
-
-            </div>
-
-            <div>
-
-              <small>
-                INGREDIENT ANALYTICS
-              </small>
-
-              <h2 id="dba-modal-title">
-
-                {item.tenNguyenLieu}
-
-              </h2>
-
-              <p>
-
+              <span>
                 {item.tenDanhMucNguyenLieu ||
                   "Chưa phân loại"}
-
-                {" · ĐVT: "}
-
-                {item.donViTinh}
-
-              </p>
-
+              </span>
             </div>
-
           </div>
 
           <button
-            ref={closeRef}
-            className="dba-close"
+            type="button"
+            className="rring-close"
             onClick={onClose}
             aria-label="Đóng chi tiết"
           >
-
-            <Icon name="close" />
-
+            ×
           </button>
-
         </header>
 
-        <main className="dba-modal-body">
+        {/* CẢNH BÁO */}
 
-          <div className="dba-detail-status">
+        <div
+          className={
+            `rring-alert ${mucDo}`
+          }
+        >
+          <strong>
+            {MUC_DO_LABEL[mucDo]}
+          </strong>
 
-            <TrangThai
-              value={item.trangThai}
-            />
+          <p>
+            {lyDoCanhBao(item)}
+          </p>
+        </div>
 
+        {/* CHỈ SỐ */}
+
+        <div className="rring-detail-metrics">
+          <div>
             <span>
-
-              Mã nguyên liệu #{item.maNguyenLieu}
-
+              Tồn hiện tại
             </span>
 
+            <strong>
+              {so(item.tonHienTai)}
+            </strong>
+
+            <small>
+              {item.donViTinh}
+            </small>
           </div>
 
-          {!item.duDuLieu ? (
-
-            <>
-
-              <div className="dba-alert warning">
-
-                <Icon
-                  name="warning"
-                  size={20}
-                />
-
-                <div>
-
-                  <strong>
-                    Chưa đủ dữ liệu để dự báo
-                  </strong>
-
-                  <p>
-
-                    Cần tối thiểu 28 ngày lịch sử
-                    và 14 ngày có ghi nhận tiêu dùng.
-
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div className="dba-detail-stats">
-
-                <Stat
-                  label="Ngày lịch sử"
-                  value={`${item.soNgayLichSu}/28`}
-                  icon="calendar"
-                />
-
-                <Stat
-                  label="Ngày có tiêu dùng"
-                  value={`${item.soNgayCoTieuDung}/14`}
-                  icon="clock"
-                  color="gold"
-                />
-
-              </div>
-
-            </>
-
-          ) : (
-
-            <>
-
-              <div className="dba-detail-stats">
-
-                <Stat
-                  label="Nhu cầu dự báo"
-                  value={
-                    `${so(item.nhuCauDuBao)} ${item.donViTinh}`
-                  }
-                  icon="chart"
-                />
-
-                <Stat
-                  label="Tồn hiện tại"
-                  value={
-                    item.tonHienTai == null
-                      ? "Chưa xác định"
-                      : `${so(item.tonHienTai)} ${item.donViTinh}`
-                  }
-                  icon="package"
-                />
-
-                <Stat
-                  label="Đề xuất nhập"
-                  value={
-                    item.deXuatNhap == null
-                      ? "Chưa xác định"
-                      : `${so(item.deXuatNhap)} ${item.donViTinh}`
-                  }
-                  icon="warning"
-                  color={
-                    (item.deXuatNhap || 0) > 0
-                      ? "gold"
-                      : "green"
-                  }
-                />
-
-                <Stat
-                  label="Số ngày đủ tồn"
-                  value={
-                    item.soNgayDuTon == null
-                      ? "Chưa xác định"
-                      : `${so(item.soNgayDuTon)} ngày`
-                  }
-                  icon="clock"
-                  color="blue"
-                />
-
-              </div>
-
-              <nav className="dba-detail-tabs">
-
-                {(
-                  [
-                    ["tong-quan", "Tổng quan"],
-                    ["mo-hinh", "Mô hình AI"],
-                    ["tung-ngay", "Dự báo từng ngày"],
-                  ] as const
-                ).map(([value, label]) => (
-
-                  <button
-                    key={value}
-                    className={
-                      tab === value
-                        ? "active"
-                        : ""
-                    }
-                    onClick={() =>
-                      setTab(value)
-                    }
-                  >
-
-                    {label}
-
-                  </button>
-
-                ))}
-
-              </nav>
-
-              {/* TỔNG QUAN */}
-
-              {tab === "tong-quan" && (
-
-                <>
-
-                  <div className="dba-detail-info">
-
-                    <div>
-
-                      <span>Mô hình được chọn</span>
-
-                      <strong>
-
-                        {item.moHinh ||
-                          "Chưa xác định"}
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>WAPE kiểm thử</span>
-
-                      <strong>
-
-                        {item.wape == null
-                          ? "Chưa đánh giá"
-                          : `${so(item.wape)}%`}
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>Lịch sử tiêu dùng</span>
-
-                      <strong>
-
-                        {item.soNgayLichSu} ngày
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>Tiêu dùng trung bình/ngày</span>
-
-                      <strong>
-
-                        {so(item.tieuDungTrungBinhNgay)}
-
-                        {" "}
-
-                        {item.donViTinh}
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>Tồn tối thiểu</span>
-
-                      <strong>
-
-                        {so(item.mucTonToiThieu)}
-
-                        {" "}
-
-                        {item.donViTinh}
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>Dự kiến hết hàng</span>
-
-                      <strong>
-
-                        {item.tonHienTai == null
-                          ? "Chưa xác định"
-                          : item.tonHienTai <= 0
-                            ? "Đã hết hàng"
-                            : item.ngayDuKienHetHang
-                              ? ngay(item.ngayDuKienHetHang)
-                              : "Chưa hết trong kỳ dự báo"}
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>Đơn giá nhập gần nhất</span>
-
-                      <strong>
-
-                        {tien(item.donGiaNhapGanNhat)}
-
-                      </strong>
-
-                    </div>
-
-                    <div>
-
-                      <span>Chi phí nhập dự kiến</span>
-
-                      <strong className="dba-gold-text">
-
-                        {tien(item.chiPhiNhapDuKien)}
-
-                      </strong>
-
-                    </div>
-
-                  </div>
-
-                  <h3 className="dba-subheading">
-
-                    Xu hướng tiêu dùng và dự báo
-
-                  </h3>
-
-                  <BieuDo
-                    history={item.lichSu || []}
-                    forecast={item.duBao || []}
-                    donViTinh={item.donViTinh}
-                  />
-
-                </>
-
-              )}
-
-              {/* SO SÁNH MÔ HÌNH */}
-
-              {tab === "mo-hinh" && (
-
-                <>
-
-                  <h3 className="dba-subheading">
-
-                    So sánh thuật toán dự báo
-
-                  </h3>
-
-                  <div className="dba-table-scroll">
-
-                    <table className="dba-table">
-
-                      <thead>
-
-                        <tr>
-
-                          <th>Mô hình</th>
-                          <th>MAE</th>
-                          <th>RMSE</th>
-                          <th>WAPE</th>
-                          <th>Ngày kiểm thử</th>
-                          <th>Kết quả</th>
-
-                        </tr>
-
-                      </thead>
-
-                      <tbody>
-
-                        {(item.soSanhMoHinh || [])
-                          .map(m => (
-
-                            <tr
-                              key={m.maMoHinh}
-                              className={
-                                m.totNhat
-                                  ? "dba-best-model"
-                                  : ""
-                              }
-                            >
-
-                              <td className="dba-name">
-
-                                {m.tenMoHinh}
-
-                              </td>
-
-                              <td>{so(m.mae)}</td>
-
-                              <td>{so(m.rmse)}</td>
-
-                              <td>
-
-                                {m.wape == null
-                                  ? "—"
-                                  : `${so(m.wape)}%`}
-
-                              </td>
-
-                              <td>
-
-                                {so(m.soNgayKiemThu)}
-
-                              </td>
-
-                              <td>
-
-                                <span
-                                  className={`dba-status ${
-                                    m.totNhat
-                                      ? "success"
-                                      : "neutral"
-                                  }`}
-                                >
-
-                                  {m.totNhat
-                                    ? "Được chọn"
-                                    : "Đối chứng"}
-
-                                </span>
-
-                              </td>
-
-                            </tr>
-
-                          ))}
-
-                        {!item.soSanhMoHinh?.length && (
-
-                          <tr>
-
-                            <td
-                              colSpan={6}
-                              className="dba-empty-cell"
-                            >
-
-                              Chưa đủ dữ liệu
-                              so sánh mô hình.
-
-                            </td>
-
-                          </tr>
-
-                        )}
-
-                      </tbody>
-
-                    </table>
-
-                  </div>
-
-                  <div className="dba-model-explanation">
-
-                    <p>
-
-                      <strong>MAE:</strong>
-                      {" "}
-                      Sai số tuyệt đối trung bình.
-
-                    </p>
-
-                    <p>
-
-                      <strong>RMSE:</strong>
-                      {" "}
-                      Căn bậc hai sai số bình phương
-                      trung bình.
-
-                    </p>
-
-                    <p>
-
-                      <strong>WAPE:</strong>
-                      {" "}
-                      Tỷ lệ tổng sai số tuyệt đối
-                      trên tổng độ lớn giá trị thực tế.
-
-                    </p>
-
-                  </div>
-
-                  <p className="dba-muted">
-
-                    Các chỉ số trên được đánh giá bằng
-                    dữ liệu lịch sử, không đảm bảo
-                    độ chính xác trong tương lai.
-
-                  </p>
-
-                </>
-
-              )}
-
-              {/* DỰ BÁO TỪNG NGÀY */}
-
-              {tab === "tung-ngay" && (
-
-                <>
-
-                  <h3 className="dba-subheading">
-
-                    Nhu cầu dự kiến từng ngày
-
-                  </h3>
-
-                  <div className="dba-table-scroll">
-
-                    <table className="dba-table">
-
-                      <thead>
-
-                        <tr>
-
-                          <th>STT</th>
-                          <th>Ngày</th>
-                          <th>Số lượng dự báo</th>
-                          <th>ĐVT</th>
-
-                        </tr>
-
-                      </thead>
-
-                      <tbody>
-
-                        {(item.duBao || []).map((d, i) => (
-
-                          <tr key={`${d.ngay}-${i}`}>
-
-                            <td>{i + 1}</td>
-
-                            <td>{ngay(d.ngay)}</td>
-
-                            <td className="dba-money">
-
-                              {so(d.giaTri)}
-
-                            </td>
-
-                            <td>{item.donViTinh}</td>
-
-                          </tr>
-
-                        ))}
-
-                        {!item.duBao?.length && (
-
-                          <tr>
-
-                            <td
-                              colSpan={4}
-                              className="dba-empty-cell"
-                            >
-
-                              Chưa có dự báo từng ngày.
-
-                            </td>
-
-                          </tr>
-
-                        )}
-
-                      </tbody>
-
-                      <tfoot>
-
-                        <tr>
-
-                          <td colSpan={2}>
-
-                            Tổng nhu cầu
-
-                          </td>
-
-                          <td>
-
-                            {so(item.nhuCauDuBao)}
-
-                          </td>
-
-                          <td>
-
-                            {item.donViTinh}
-
-                          </td>
-
-                        </tr>
-
-                      </tfoot>
-
-                    </table>
-
-                  </div>
-
-                </>
-
-              )}
-
-            </>
-
-          )}
-
-        </main>
-
-        <footer className="dba-modal-footer">
-
+          <div>
+            <span>
+              Nhu cầu dự báo
+            </span>
+
+            <strong>
+              {so(item.nhuCauDuBao)}
+            </strong>
+
+            <small>
+              {item.donViTinh}
+            </small>
+          </div>
+
+          <div>
+            <span>
+              Đề xuất nhập
+            </span>
+
+            <strong>
+              {so(item.deXuatNhap)}
+            </strong>
+
+            <small>
+              {item.donViTinh}
+            </small>
+          </div>
+        </div>
+
+        {/* ===================================
+            NHẬP HÀNG TRỰC TIẾP TỪ AI
+        =================================== */}
+
+        <NhapHangTuAI
+          key={
+            `${maChiNhanh}-${item.maNguyenLieu}`
+          }
+          item={item}
+          maChiNhanh={maChiNhanh}
+          onNhapThanhCong={
+            onNhapThanhCong
+          }
+        />
+
+        {/* THÔNG TIN CHI TIẾT */}
+
+        <div className="rring-detail-info">
+          <Info
+            label="Tồn tối thiểu"
+            value={soLuong(
+              item.mucTonToiThieu,
+              item.donViTinh
+            )}
+          />
+
+          <Info
+            label="Tiêu dùng trung bình/ngày"
+            value={soLuong(
+              item.tieuDungTrungBinhNgay,
+              item.donViTinh
+            )}
+          />
+
+          <Info
+            label="Số ngày đủ tồn"
+            value={
+              item.soNgayDuTon == null
+                ? "—"
+                : `${so(
+                    item.soNgayDuTon
+                  )} ngày`
+            }
+          />
+
+          <Info
+            label="Ngày dự kiến hết hàng"
+            value={ngay(
+              item.ngayDuKienHetHang
+            )}
+          />
+
+          <Info
+            label="Đơn giá nhập gần nhất"
+            value={tien(
+              item.donGiaNhapGanNhat
+            )}
+          />
+
+          <Info
+            label="Chi phí nhập dự kiến"
+            value={tien(
+              item.chiPhiNhapDuKien
+            )}
+          />
+
+          <Info
+            label="Số ngày lịch sử"
+            value={so(
+              item.soNgayLichSu
+            )}
+          />
+
+          <Info
+            label="Số ngày có tiêu dùng"
+            value={so(
+              item.soNgayCoTieuDung
+            )}
+          />
+        </div>
+
+        {/* TAB CHI TIẾT */}
+
+        <nav className="rring-detail-tabs">
           <button
-            className="dba-btn primary"
-            onClick={onClose}
+            type="button"
+            className={
+              tab === "du-bao"
+                ? "active"
+                : ""
+            }
+            onClick={() =>
+              setTab("du-bao")
+            }
           >
-
-            Đóng phân tích
-
+            Dự báo từng ngày
           </button>
 
+          <button
+            type="button"
+            className={
+              tab === "lich-su"
+                ? "active"
+                : ""
+            }
+            onClick={() =>
+              setTab("lich-su")
+            }
+          >
+            Lịch sử tiêu dùng
+          </button>
+
+          <button
+            type="button"
+            className={
+              tab === "mo-hinh"
+                ? "active"
+                : ""
+            }
+            onClick={() =>
+              setTab("mo-hinh")
+            }
+          >
+            Mô hình AI
+          </button>
+        </nav>
+
+        {tab === "du-bao" && (
+          <DailyChart
+            data={item.duBao || []}
+            donVi={item.donViTinh}
+          />
+        )}
+
+        {tab === "lich-su" && (
+          <>
+            <p className="rring-note">
+              Tối đa 14 ngày ghi nhận tiêu dùng gần nhất.
+            </p>
+
+            <DailyChart
+              data={[
+                ...(item.lichSu || []),
+              ]
+                .sort((a, b) =>
+                  a.ngay.localeCompare(b.ngay)
+                )
+                .slice(-14)}
+              donVi={item.donViTinh}
+            />
+          </>
+        )}
+
+        {tab === "mo-hinh" && (
+          <div className="rring-models">
+            <div className="rring-model-current">
+              <small>
+                Mô hình được lựa chọn
+              </small>
+
+              <strong>
+                {item.moHinh ||
+                  "Chưa xác định"}
+              </strong>
+
+              <p>
+                WAPE kiểm thử:{" "}
+                {item.wape == null
+                  ? "—"
+                  : `${so(item.wape)}%`}
+              </p>
+            </div>
+
+            {item.soSanhMoHinh?.length ? (
+              <div className="rring-table-scroll">
+                <table className="rring-table">
+                  <thead>
+                    <tr>
+                      <th>Mô hình</th>
+                      <th>MAE</th>
+                      <th>RMSE</th>
+                      <th>WAPE</th>
+                      <th>Số ngày kiểm thử</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {item.soSanhMoHinh.map(
+                      (m) => (
+                        <tr
+                          key={m.maMoHinh}
+                        >
+                          <td>
+                            <strong>
+                              {m.tenMoHinh}
+                            </strong>
+
+                            {m.totNhat && (
+                              <small className="rring-best">
+                                Tốt nhất
+                              </small>
+                            )}
+                          </td>
+
+                          <td>
+                            {so(m.mae)}
+                          </td>
+
+                          <td>
+                            {so(m.rmse)}
+                          </td>
+
+                          <td>
+                            {m.wape == null
+                              ? "—"
+                              : `${so(
+                                  m.wape
+                                )}%`}
+                          </td>
+
+                          <td>
+                            {so(
+                              m.soNgayKiemThu
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="rring-empty">
+                Chưa có kết quả so sánh mô hình.
+              </div>
+            )}
+          </div>
+        )}
+
+        <footer className="rring-detail-footer">
+          <button
+            type="button"
+            className="rring-btn secondary"
+            onClick={onClose}
+          >
+            Đóng chi tiết
+          </button>
         </footer>
-
-      </section>
-
-    </div>
-
+      </div>
+    </dialog>
   );
 }
 
-// ==============================================
-// DỰ BÁO THEO TIÊU DÙNG
-// ==============================================
+// =====================================================
+// MAIN PAGE
+// =====================================================
 
-function DuBaoTrucTiep() {
-  const navigate = useNavigate();
+export default function DuBaoNguyenLieuPage() {
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
+  const [user] =
+    useState<User>(layUser);
+
+  const isOwner =
+    (user.vaiTro || user.VaiTro) ===
+    "ChuQuan";
+
+  const tab =
+    isOwner &&
+    searchParams.get("tab") === "bom"
+      ? "bom"
+      : "direct";
 
   const [chiNhanhs, setChiNhanhs] =
     useState<ChiNhanh[]>([]);
 
-  const [danhMucs, setDanhMucs] =
-    useState<DanhMuc[]>([]);
-
-  const [maChiNhanh, setMaChiNhanh] =
-    useState("");
-
-  const [soNgay, setSoNgay] =
-    useState("7");
-
-  const [lichSu, setLichSu] =
-    useState("180");
-
-  const [ketQua, setKetQua] =
-    useState<KetQua | null>(null);
-
-  const [loading, setLoading] =
-    useState(false);
-
   const [khoiTao, setKhoiTao] =
     useState(true);
 
-  const [loi, setLoi] =
+  const [loiKhoiTao, setLoiKhoiTao] =
     useState("");
+
+  const [horizon, setHorizon] =
+    useState("7");
+
+  const [history, setHistory] =
+    useState("180");
+
+  const [version, setVersion] =
+    useState(0);
+
+  const [bootVersion, setBootVersion] =
+    useState(0);
+
+  const [trangThaiTai, setTrangThaiTai] =
+    useState<TrangThaiTai | null>(null);
 
   const [tuKhoa, setTuKhoa] =
     useState("");
 
-  const [locDanhMuc, setLocDanhMuc] =
+  const [danhMuc, setDanhMuc] =
     useState("all");
 
-  const [locTrangThai, setLocTrangThai] =
-    useState("all");
+  const [filter, setFilter] =
+    useState<BoLoc>("all");
 
-  const [chiTiet, setChiTiet] =
-    useState<NguyenLieuDuBao | null>(null);
+  const [limit, setLimit] =
+    useState(12);
 
-  const [hienTatCa, setHienTatCa] =
-    useState(false);
+  const [thongBaoNhap, setThongBaoNhap] =
+    useState("");
 
-  const requestLock = useRef(false);
+  const tableRef =
+    useRef<HTMLElement>(null);
 
-  const requestController =
-    useRef<AbortController | null>(null);
+  // ==========================================
+  // THAM SỐ TỪ THÔNG BÁO
+  // ==========================================
 
-  // ============================================
-  // TẢI DỮ LIỆU BAN ĐẦU
-  // ============================================
+  const requestedBranch =
+    searchParams.get("maChiNhanh");
+
+  const requestedIngredient =
+    searchParams.get("maNguyenLieu");
+
+  const chiNhanhDuocChon =
+    requestedBranch
+      ? chiNhanhs.find(
+          (cn) =>
+            String(cn.maChiNhanh) ===
+            requestedBranch
+        )
+      : chiNhanhs[0];
+
+  const branch =
+    chiNhanhDuocChon?.maChiNhanh ?? 0;
+
+  const key =
+    `${branch}-${horizon}-${history}-${version}`;
+
+  const data =
+    trangThaiTai?.key === key
+      ? trangThaiTai.data
+      : null;
+
+  const error =
+    trangThaiTai?.key === key
+      ? trangThaiTai.error
+      : "";
+
+  const loading =
+    branch > 0 &&
+    trangThaiTai?.key !== key;
+
+  // ==========================================
+  // KHỞI TẠO CHI NHÁNH THEO QUYỀN
+  // ==========================================
 
   useEffect(() => {
-
-    let active = true;
-
     const controller =
       new AbortController();
 
-    async function taiBanDau() {
+    async function taiChiNhanh() {
       try {
-
         setKhoiTao(true);
-        setLoi("");
+        setLoiKhoiTao("");
 
-        const user = layUser();
-
-        const dm = await api.get<DanhMuc[]>(
-          "/DanhMucNguyenLieu",
-          {
-            signal: controller.signal,
-          }
-        );
-
-        if (!active) return;
-
-        setDanhMucs(dm.data);
-
-        if (
-          (user.vaiTro || user.VaiTro)
-            === "ChuQuan"
-        ) {
-
-          const cn =
+        if (isOwner) {
+          const response =
             await api.get<ChiNhanh[]>(
               "/ChiNhanh",
               {
-                signal: controller.signal,
+                signal:
+                  controller.signal,
               }
             );
 
-          if (!active) return;
+          if (controller.signal.aborted)
+            return;
 
-          const activeBranches =
-            cn.data.filter(
-              c => c.trangThai
+          const danhSach =
+            response.data.filter(
+              (cn) => cn.trangThai
             );
 
-          setChiNhanhs(activeBranches);
+          setChiNhanhs(danhSach);
 
-          if (activeBranches.length) {
-
-            setMaChiNhanh(
-              String(
-                activeBranches[0].maChiNhanh
-              )
-            );
-
-          } else {
-
-            setLoi(
+          if (!danhSach.length) {
+            setLoiKhoiTao(
               "Không có chi nhánh đang hoạt động."
             );
-
           }
-
         } else {
-
-          const nv =
+          const response =
             await api.get<NhanVien[]>(
               "/NhanVien",
               {
-                signal: controller.signal,
+                signal:
+                  controller.signal,
               }
             );
 
-          if (!active) return;
+          if (controller.signal.aborted)
+            return;
 
-          const nhanVien = nv.data.find(n =>
+          const maTaiKhoan =
+            user.maTaiKhoan ??
+            user.MaTaiKhoan;
 
-            user.maTaiKhoan != null &&
-            n.maTaiKhoan != null
+          const tenDangNhap =
+            user.tenDangNhap ??
+            user.TenDangNhap;
 
-              ? n.maTaiKhoan === user.maTaiKhoan
+          const nhanVien =
+            response.data.find((nv) => {
+              if (
+                nv.trangThai === false
+              ) {
+                return false;
+              }
 
-              : n.tenDangNhap === (
-                  user.tenDangNhap ||
-                  user.TenDangNhap
-                )
+              if (
+                maTaiKhoan != null &&
+                nv.maTaiKhoan != null
+              ) {
+                return (
+                  String(
+                    nv.maTaiKhoan
+                  ) ===
+                  String(maTaiKhoan)
+                );
+              }
 
-          );
+              return (
+                !!tenDangNhap &&
+                nv.tenDangNhap ===
+                  tenDangNhap
+              );
+            });
 
           if (!nhanVien?.maChiNhanh) {
-
             throw new Error(
-              "Không xác định được chi nhánh."
+              "Không xác định được chi nhánh của tài khoản."
             );
-
           }
 
           setChiNhanhs([
@@ -1802,1832 +1191,2318 @@ function DuBaoTrucTiep() {
               trangThai: true,
             },
           ]);
-
-          setMaChiNhanh(
-            String(nhanVien.maChiNhanh)
-          );
-
         }
-
       } catch (error) {
-
         if (
-          active &&
+          !controller.signal.aborted &&
           !axios.isCancel(error)
         ) {
-
-          setLoi(layLoi(error));
-
+          setLoiKhoiTao(
+            layLoi(error)
+          );
         }
-
       } finally {
-
-        if (active) {
-
+        if (!controller.signal.aborted) {
           setKhoiTao(false);
-
         }
-
       }
     }
 
-    void taiBanDau();
+    void taiChiNhanh();
 
     return () => {
-
-      active = false;
-
       controller.abort();
-
-      requestController.current?.abort();
-
     };
+  }, [
+    isOwner,
+    user,
+    bootVersion,
+  ]);
 
-  }, []);
+  // ==========================================
+  // TẢI DỮ LIỆU DỰ BÁO
+  // ==========================================
 
-  // ============================================
-  // THỰC HIỆN DỰ BÁO
-  // ============================================
-
-  async function duBao() {
-
+  useEffect(() => {
     if (
-      !maChiNhanh ||
-      loading ||
+      !branch ||
       khoiTao ||
-      requestLock.current
-    ) return;
-
-    requestLock.current = true;
+      tab !== "direct"
+    ) {
+      return;
+    }
 
     const controller =
       new AbortController();
 
-    requestController.current =
-      controller;
+    async function taiDuBao() {
+      try {
+        const response =
+          await api.get<KetQua>(
+            "/DuBaoNguyenLieu/du-bao",
+            {
+              params: {
+                maChiNhanh: branch,
 
-    try {
+                soNgay:
+                  Number(horizon),
 
-      setLoading(true);
-      setLoi("");
-      setKetQua(null);
-      setChiTiet(null);
+                lichSu:
+                  Number(history),
+              },
 
-      setLocDanhMuc("all");
-      setLocTrangThai("all");
-      setTuKhoa("");
-      setHienTatCa(false);
+              signal:
+                controller.signal,
+            }
+          );
 
-      const response =
-        await api.get<KetQua>(
-          "/DuBaoNguyenLieu/du-bao",
-          {
-            params: {
+        if (controller.signal.aborted)
+          return;
 
-              maChiNhanh:
-                Number(maChiNhanh),
+        if (
+          Number(
+            response.data.maChiNhanh
+          ) !== branch
+        ) {
+          throw new Error(
+            "Dữ liệu trả về không đúng chi nhánh."
+          );
+        }
 
-              soNgay:
-                Number(soNgay),
+        setTrangThaiTai({
+          key,
 
-              lichSu:
-                Number(lichSu),
+          data: response.data,
 
-            },
-
-            signal: controller.signal,
-          }
-        );
-
-      if (!controller.signal.aborted) {
-
-        setKetQua(response.data);
-
+          error: "",
+        });
+      } catch (error) {
+        if (
+          !controller.signal.aborted &&
+          !axios.isCancel(error)
+        ) {
+          setTrangThaiTai({
+            key,
+            data: null,
+            error: layLoi(error),
+          });
+        }
       }
-
-    } catch (error) {
-
-      if (!axios.isCancel(error)) {
-
-        setLoi(layLoi(error));
-
-      }
-
-    } finally {
-
-      requestLock.current = false;
-
-      if (!controller.signal.aborted) {
-
-        setLoading(false);
-
-      }
-
-      if (
-        requestController.current === controller
-      ) {
-
-        requestController.current = null;
-
-      }
-
     }
 
+    void taiDuBao();
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    branch,
+    horizon,
+    history,
+    key,
+    khoiTao,
+    tab,
+  ]);
+
+  // ==========================================
+  // THAY ĐỔI TAB
+  // ==========================================
+
+  function doiTab(
+    value: "direct" | "bom"
+  ) {
+    const params =
+      new URLSearchParams(
+        searchParams
+      );
+
+    if (value === "bom") {
+      params.set("tab", "bom");
+      params.delete("maNguyenLieu");
+    } else {
+      params.delete("tab");
+    }
+
+    setSearchParams(params, {
+      replace: true,
+    });
   }
 
-  function xoaKetQua() {
+  // ==========================================
+  // ĐỔI CHI NHÁNH
+  // ==========================================
 
-    setKetQua(null);
-    setChiTiet(null);
-    setLoi("");
-    setHienTatCa(false);
+  function doiChiNhanh(
+    value: string
+  ) {
+    const params =
+      new URLSearchParams(
+        searchParams
+      );
 
+    params.set(
+      "maChiNhanh",
+      value
+    );
+
+    params.delete(
+      "maNguyenLieu"
+    );
+
+    params.delete("tab");
+
+    setSearchParams(params, {
+      replace: true,
+    });
+
+    setTuKhoa("");
+    setDanhMuc("all");
+    setFilter("all");
+    setLimit(12);
+    setThongBaoNhap("");
   }
 
-  // ============================================
-  // BỘ LỌC VÀ THỐNG KÊ
-  // ============================================
+  // ==========================================
+  // MỞ CHI TIẾT
+  // ==========================================
 
-  const tenChiNhanh =
-    chiNhanhs.find(c =>
-      String(c.maChiNhanh) === maChiNhanh
-    )?.tenChiNhanh;
+  function moChiTiet(
+    item: NguyenLieu
+  ) {
+    const params =
+      new URLSearchParams(
+        searchParams
+      );
+
+    params.set(
+      "maChiNhanh",
+      String(branch)
+    );
+
+    params.set(
+      "maNguyenLieu",
+      String(item.maNguyenLieu)
+    );
+
+    params.delete("tab");
+
+    setSearchParams(params, {
+      replace: true,
+    });
+  }
+
+  // ==========================================
+  // ĐÓNG CHI TIẾT
+  // ==========================================
+
+  function dongChiTiet() {
+    const params =
+      new URLSearchParams(
+        searchParams
+      );
+
+    params.delete(
+      "maNguyenLieu"
+    );
+
+    setSearchParams(params, {
+      replace: true,
+    });
+  }
+
+  // ==========================================
+  // LÀM MỚI
+  // ==========================================
+
+  function lamMoi() {
+    if (
+      loiKhoiTao ||
+      !chiNhanhs.length
+    ) {
+      setBootVersion(
+        (v) => v + 1
+      );
+
+      return;
+    }
+
+    setVersion(
+      (v) => v + 1
+    );
+  }
+
+  // ==========================================
+  // NHẬP HÀNG THÀNH CÔNG
+  // ==========================================
+
+  function xuLyNhapThanhCong(
+    result: {
+      maPhieuNhap: number;
+      tongTien: number;
+    }
+  ) {
+    setThongBaoNhap(
+      `Nhập hàng thành công. ` +
+      `Phiếu nhập #${result.maPhieuNhap} ` +
+      `— ${tien(result.tongTien)}.`
+    );
+
+    dongChiTiet();
+
+    setVersion(
+      (v) => v + 1
+    );
+  }
+
+  // ==========================================
+  // THỐNG KÊ
+  // ==========================================
 
   const toanBo =
-    ketQua?.danhSach || [];
+    data?.danhSach || [];
 
-  const danhSach =
+  const canXuLyGap =
+    toanBo.filter(
+      (n) =>
+        layMucDo(n) === "HetHang" ||
+        layMucDo(n) === "NguyCap"
+    );
+
+  const sapHet =
+    toanBo.filter(
+      (n) =>
+        layMucDo(n) === "SapHet" ||
+        layMucDo(n) === "CanNhap"
+    );
+
+  const anToan =
+    toanBo.filter(
+      (n) =>
+        layMucDo(n) === "AnToan"
+    );
+
+  const chuaXacDinh =
+    toanBo.filter(
+      (n) =>
+        layMucDo(n) === "ChuaXacDinh"
+    );
+
+  const canXuLy =
     toanBo
-      .filter(n => {
+      .filter(laCanXuLy)
+      .sort(
+        (a, b) =>
+          MUC_DO_ORDER[
+            layMucDo(a)
+          ] -
+          MUC_DO_ORDER[
+            layMucDo(b)
+          ]
+      );
 
-        const dungDanhMuc =
-          locDanhMuc === "all" ||
-
-          (
-            locDanhMuc === "none" &&
-            n.maDanhMucNguyenLieu == null
-          ) ||
-
-          String(
-            n.maDanhMucNguyenLieu
-          ) === locDanhMuc;
-
-        const dungTrangThai =
-          locTrangThai === "all" ||
-
-          (
-            locTrangThai === "can-nhap" &&
-            (n.deXuatNhap ?? 0) > 0
-          ) ||
-
-          n.trangThai === locTrangThai;
-
-        const dungTuKhoa =
-          boDau(n.tenNguyenLieu)
-            .includes(
-              boDau(tuKhoa.trim())
-            );
-
-        return (
-          dungDanhMuc &&
-          dungTrangThai &&
-          dungTuKhoa
-        );
-
-      })
-      .sort(soSanhUuTien);
-
-  const danhSachHienThi =
-    hienTatCa
-      ? danhSach
-      : danhSach.slice(0, 15);
-
-  const canNhap =
-    toanBo
-      .filter(n =>
-        (n.deXuatNhap ?? 0) > 0
+  const danhMucs =
+    Array.from(
+      new Set(
+        toanBo.map(
+          (n) =>
+            n.tenDanhMucNguyenLieu ||
+            "Chưa phân loại"
+        )
       )
-      .sort(soSanhUuTien);
-
-  const topCanNhap =
-    canNhap.slice(0, 5);
-
-  const coMatHangDaTinhGia =
-    canNhap.some(n =>
-      n.chiPhiNhapDuKien != null
+    ).sort(
+      (a, b) =>
+        a.localeCompare(b, "vi")
     );
 
-  const chiPhiHienThi =
-    !ketQua ||
+  const tongChiPhi =
+    data?.tongChiPhiNhapDuKien ??
+    0;
 
-    ketQua.soDuDuLieu === 0 ||
-
-    (
-      ketQua.soCanNhap > 0 &&
-      !coMatHangDaTinhGia
-    ) ||
-
-    (
-      ketQua.soCanNhap === 0 &&
-      ketQua.soChuaCoTonKho > 0
-    )
-
-      ? "Chưa xác định"
-
-      : tien(
-          ketQua.tongChiPhiNhapDuKien
-        );
-
-  const tongChiPhiDaLoc =
-    danhSach.reduce(
-      (sum, n) =>
-        sum +
-        (
-          (n.deXuatNhap ?? 0) > 0
-            ? n.chiPhiNhapDuKien ?? 0
-            : 0
-        ),
-      0
-    );
-
-  const soThieuGiaDaLoc =
-    danhSach.filter(n =>
-      (n.deXuatNhap ?? 0) > 0 &&
-      n.chiPhiNhapDuKien == null
+  const soThieuGia =
+    toanBo.filter(
+      (n) =>
+        (n.deXuatNhap ?? 0) > 0 &&
+        n.donGiaNhapGanNhat == null
     ).length;
 
-  // ============================================
-  // GIAO DIỆN
-  // ============================================
+  // ==========================================
+  // BỘ LỌC
+  // ==========================================
+
+  const danhSachLoc =
+    toanBo
+      .filter((n) => {
+        const dungTuKhoa =
+          !tuKhoa.trim() ||
+          boDau(
+            n.tenNguyenLieu
+          ).includes(
+            boDau(tuKhoa)
+          );
+
+        const dungDanhMuc =
+          danhMuc === "all" ||
+          (
+            n.tenDanhMucNguyenLieu ||
+            "Chưa phân loại"
+          ) === danhMuc;
+
+        return (
+          dungTuKhoa &&
+          dungDanhMuc &&
+          dungBoLoc(n, filter)
+        );
+      })
+      .sort(
+        (a, b) =>
+          MUC_DO_ORDER[
+            layMucDo(a)
+          ] -
+          MUC_DO_ORDER[
+            layMucDo(b)
+          ] ||
+          a.tenNguyenLieu.localeCompare(
+            b.tenNguyenLieu,
+            "vi"
+          )
+      );
+
+  const selected =
+    requestedIngredient && data
+      ? toanBo.find(
+          (n) =>
+            String(
+              n.maNguyenLieu
+            ) === requestedIngredient
+        )
+      : undefined;
+
+  function chonLoc(value: BoLoc) {
+    setFilter(value);
+    setLimit(12);
+
+    tableRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  // ==========================================
+  // RENDER
+  // ==========================================
 
   return (
+    <div className="rring-page">
 
-    <main className="dba-main">
+      <style>{PAGE_CSS}</style>
 
-      {/* BANNER */}
+      {/* HEADER */}
 
-      <section className="dba-hero">
-
-        <div className="dba-hero-content">
-
-          <small>
-
-            <Icon name="spark" size={15} />
-
-            INTELLIGENT INVENTORY FORECAST
-
-          </small>
-
-          <h1>Dự báo nguyên liệu AI</h1>
+      <header className="rring-header">
+        <div>
+          <h1>
+            Trợ lý nguyên liệu AI
+          </h1>
 
           <p>
-
-            Phân tích lịch sử tiêu dùng, dự báo
-            nhu cầu và tối ưu kế hoạch nhập hàng
-            tại chi nhánh.
-
+            Theo dõi tồn kho, phát hiện nguy cơ
+            thiếu hàng và hỗ trợ nhập nguyên liệu.
           </p>
-
-          <div className="dba-hero-tags">
-
-            <span className="dba-branch">
-
-              ◉ {tenChiNhanh ||
-                "Quản lý chi nhánh"}
-
-            </span>
-
-            <span className="dba-method">
-
-              <Icon name="chart" size={14} />
-
-              Dự báo theo tiêu dùng
-
-            </span>
-
-          </div>
-
         </div>
 
-        <div
-          className="dba-hero-art"
-          aria-hidden="true"
-        />
-
-      </section>
-
-      {/* CHỌN PHƯƠNG PHÁP CHO QUẢN LÝ */}
-
-      {!laChuQuan() && (
-
-        <nav className="dba-tabs">
-
-          <button className="active">
-
-            <Icon name="spark" size={18} />
-
-            Dự báo nguyên liệu
-
-          </button>
-
+        {tab === "direct" && (
           <button
-            onClick={() =>
-              navigate("/quan-ly-kho")
-            }
-          >
-
-            <Icon name="package" size={18} />
-
-            Quản lý kho
-
-          </button>
-
-        </nav>
-
-      )}
-
-      {/* CẤU HÌNH DỰ BÁO */}
-
-      <section className="dba-panel dba-config">
-
-        <div className="dba-panel-heading">
-
-          <div className="dba-config-title">
-
-            <div className="dba-panel-icon">
-
-              <Icon name="settings" />
-
-            </div>
-
-            <div>
-
-              <h2>Cấu hình dự báo</h2>
-
-              <p>
-
-                Lựa chọn dữ liệu và khoảng thời gian
-                phân tích nhu cầu.
-
-              </p>
-
-            </div>
-
-          </div>
-
-          <span className="dba-ai-label">
-
-            <Icon name="spark" size={14} />
-
-            AI Forecast
-
-          </span>
-
-        </div>
-
-        <div className="dba-config-grid">
-
-          <div className="dba-field">
-
-            <label htmlFor="dba-branch">
-
-              Chi nhánh
-
-            </label>
-
-            <select
-              id="dba-branch"
-              value={maChiNhanh}
-              onChange={e => {
-
-                setMaChiNhanh(e.target.value);
-                xoaKetQua();
-
-              }}
-              disabled={loading || khoiTao}
-            >
-
-              <option value="">
-
-                Chọn chi nhánh
-
-              </option>
-
-              {chiNhanhs.map(c => (
-
-                <option
-                  key={c.maChiNhanh}
-                  value={c.maChiNhanh}
-                >
-
-                  {c.tenChiNhanh}
-
-                </option>
-
-              ))}
-
-            </select>
-
-          </div>
-
-          <div className="dba-field">
-
-            <label htmlFor="dba-history">
-
-              Dữ liệu lịch sử
-
-            </label>
-
-            <select
-              id="dba-history"
-              value={lichSu}
-              onChange={e => {
-
-                setLichSu(e.target.value);
-                xoaKetQua();
-
-              }}
-              disabled={loading || khoiTao}
-            >
-
-              <option value="90">90 ngày</option>
-
-              <option value="180">180 ngày</option>
-
-              <option value="365">365 ngày</option>
-
-            </select>
-
-          </div>
-
-          <div className="dba-field">
-
-            <label>Khoảng dự báo</label>
-
-            <div className="dba-period">
-
-              {["7", "14", "30"].map(value => (
-
-                <button
-                  key={value}
-                  className={
-                    soNgay === value
-                      ? "active"
-                      : ""
-                  }
-                  disabled={loading || khoiTao}
-                  onClick={() => {
-
-                    setSoNgay(value);
-                    xoaKetQua();
-
-                  }}
-                  aria-pressed={soNgay === value}
-                >
-
-                  {value} ngày
-
-                </button>
-
-              ))}
-
-            </div>
-
-          </div>
-
-          <button
-            className="dba-btn primary dba-run"
-            onClick={() => void duBao()}
+            type="button"
+            className="rring-btn secondary"
             disabled={
-              !maChiNhanh ||
-              loading ||
-              khoiTao
+              khoiTao || loading
+            }
+            onClick={lamMoi}
+          >
+            {loading
+              ? "Đang cập nhật..."
+              : "↻ Làm mới"}
+          </button>
+        )}
+      </header>
+
+      {/* TAB CHÍNH */}
+
+      {isOwner && (
+        <nav className="rring-tabs">
+          <button
+            type="button"
+            className={
+              tab === "direct"
+                ? "active"
+                : ""
+            }
+            onClick={() =>
+              doiTab("direct")
             }
           >
-
-            {loading ? (
-
-              <span className="dba-spinner" />
-
-            ) : (
-
-              <Icon name="spark" size={19} />
-
-            )}
-
-            {loading
-              ? "Đang phân tích..."
-              : "Thực hiện dự báo"}
-
+            Cảnh báo & nhu cầu
           </button>
 
-        </div>
-
-        <div className="dba-config-note">
-
-          <Icon name="clock" size={16} />
-
-          Dự báo dựa trên phiếu xuất tiêu dùng
-          đã ghi nhận và dữ liệu tồn kho hiện tại.
-
-        </div>
-
-      </section>
-
-      {/* THÔNG BÁO */}
-
-      {loi && (
-
-        <div
-          className="dba-alert error"
-          role="alert"
-        >
-
-          <Icon name="warning" />
-
-          {loi}
-
-        </div>
-
+          <button
+            type="button"
+            className={
+              tab === "bom"
+                ? "active"
+                : ""
+            }
+            onClick={() =>
+              doiTab("bom")
+            }
+          >
+            Dự báo theo BOM
+          </button>
+        </nav>
       )}
 
-      {(loading || khoiTao) && (
-
-        <section className="dba-panel dba-loading">
-
-          <span className="dba-loading-ring" />
-
-          <h3>
-
-            {khoiTao
-              ? "Đang tải cấu hình"
-              : "Đang phân tích nguyên liệu"}
-
-          </h3>
-
-          <p>
-
-            {khoiTao
-              ? "Đang xác định chi nhánh và danh mục."
-              : "Hệ thống đang đánh giá dữ liệu và tính toán nhu cầu."}
-
-          </p>
-
-        </section>
-
-      )}
-
-      {!ketQua &&
-        !loading &&
-        !khoiTao &&
-        !loi && (
-
-          <section className="dba-panel dba-welcome">
-
-            <div className="dba-welcome-art">
-
-              <svg
-                viewBox="0 0 240 150"
-                aria-hidden="true"
-              >
-
-                <rect
-                  x="15"
-                  y="12"
-                  width="210"
-                  height="126"
-                  rx="15"
-                  fill="#edf3e9"
-                  stroke="#dce5d8"
-                />
-
-                {[40, 65, 90, 115].map(y => (
-
-                  <line
-                    key={y}
-                    x1="35"
-                    x2="205"
-                    y1={y}
-                    y2={y}
-                    stroke="#cadcc5"
-                    strokeDasharray="4 4"
-                  />
-
-                ))}
-
-                {[40, 62, 48, 85, 72].map(
-                  (h, i) => (
-
-                    <rect
-                      key={i}
-                      x={42 + i * 22}
-                      y={120 - h}
-                      width="13"
-                      height={h}
-                      rx="4"
-                      fill="#83a98b"
-                    />
-
-                  )
-                )}
-
-                <rect
-                  x="154"
-                  y="29"
-                  width="55"
-                  height="91"
-                  rx="5"
-                  fill="#f4e4b8"
-                  opacity=".8"
-                />
-
-                <polyline
-                  points="48,80 70,58 92,72 114,35 136,48"
-                  stroke="#155738"
-                  strokeWidth="3"
-                  fill="none"
-                  strokeLinejoin="round"
-                />
-
-                <polyline
-                  points="136,48 158,40 180,55 202,23"
-                  stroke="#b18b3d"
-                  strokeWidth="3"
-                  strokeDasharray="5 4"
-                  fill="none"
-                  strokeLinejoin="round"
-                />
-
-                <circle
-                  cx="202"
-                  cy="23"
-                  r="5"
-                  fill="#d8a43d"
-                />
-
-              </svg>
-
-            </div>
-
-            <h2>
-
-              Sẵn sàng phân tích nguyên liệu
-
-            </h2>
-
-            <p>
-
-              Chọn khoảng dự báo và nhấn Thực hiện
-              dự báo để xây dựng kế hoạch nhập hàng.
-
-            </p>
-
-            <button
-              className="dba-btn primary"
-              disabled={!maChiNhanh}
-              onClick={() => void duBao()}
-            >
-
-              <Icon name="spark" size={18} />
-
-              Bắt đầu phân tích
-
-            </button>
-
-          </section>
-
-        )}
-
-      {/* ========================================
-          KẾT QUẢ DỰ BÁO
-      ======================================== */}
-
-      {ketQua && (
-
+      {tab === "bom" ? (
+        <DuBaoBOMTab />
+      ) : (
         <>
 
-          <section className="dba-result-heading">
+          {/* THÔNG BÁO NHẬP THÀNH CÔNG */}
 
-            <div className="dba-section-title">
+          {thongBaoNhap && (
+            <div
+              className="rring-success"
+              role="status"
+            >
+              <div>
+                <strong>
+                  Nhập hàng thành công
+                </strong>
 
-              <small>
-                FORECAST OVERVIEW
-              </small>
+                <p>
+                  {thongBaoNhap}
+                </p>
+              </div>
 
-              <h2>Kết quả phân tích AI</h2>
-
-              <p>{ketQua.tenChiNhanh}</p>
-
+              <button
+                type="button"
+                aria-label="Đóng thông báo"
+                onClick={() =>
+                  setThongBaoNhap("")
+                }
+              >
+                ×
+              </button>
             </div>
+          )}
 
-            <div className="dba-date-tag">
+          {/* BỘ LỌC CHI NHÁNH */}
 
-              <Icon name="calendar" size={17} />
+          <section className="rring-card">
+            <div className="rring-config">
+              <label>
+                <span>Chi nhánh</span>
 
-              {ngay(ketQua.tuNgayDuBao)}
+                <select
+                  value={
+                    branch
+                      ? String(branch)
+                      : ""
+                  }
+                  disabled={khoiTao}
+                  onChange={(e) =>
+                    doiChiNhanh(
+                      e.target.value
+                    )
+                  }
+                >
+                  <option value="">
+                    Chọn chi nhánh
+                  </option>
 
-              {" — "}
+                  {chiNhanhs.map(
+                    (cn) => (
+                      <option
+                        key={
+                          cn.maChiNhanh
+                        }
+                        value={
+                          cn.maChiNhanh
+                        }
+                      >
+                        {cn.tenChiNhanh}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
 
-              {ngay(ketQua.denNgayDuBao)}
-
-            </div>
-
-          </section>
-
-          {/* TỔNG QUAN */}
-
-          <section className="dba-overview">
-
-            <article className="dba-cost-card">
-
-              <div className="dba-cost-top">
-
+              <label>
                 <span>
-
-                  <Icon
-                    name="money"
-                    size={29}
-                  />
-
+                  Thời gian dự báo
                 </span>
 
-                <small>
+                <select
+                  value={horizon}
+                  onChange={(e) =>
+                    setHorizon(
+                      e.target.value
+                    )
+                  }
+                >
+                  <option value="7">
+                    7 ngày
+                  </option>
 
-                  {ketQua.soNgayDuBao} ngày dự báo
+                  <option value="14">
+                    14 ngày
+                  </option>
 
-                </small>
+                  <option value="30">
+                    30 ngày
+                  </option>
+                </select>
+              </label>
 
-              </div>
+              <label>
+                <span>
+                  Dữ liệu lịch sử
+                </span>
+
+                <select
+                  value={history}
+                  onChange={(e) =>
+                    setHistory(
+                      e.target.value
+                    )
+                  }
+                >
+                  <option value="90">
+                    90 ngày
+                  </option>
+
+                  <option value="180">
+                    180 ngày
+                  </option>
+
+                  <option value="365">
+                    365 ngày
+                  </option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          {/* LOADING */}
+
+          {(khoiTao || loading) && (
+            <div className="rring-card rring-loading">
+              <div className="rring-spinner" />
+
+              <h3>
+                Đang phân tích nguyên liệu
+              </h3>
 
               <p>
+                Hệ thống đang kiểm tra tồn kho
+                và dữ liệu tiêu dùng.
+              </p>
+            </div>
+          )}
 
-                Chi phí nhập hàng dự kiến
+          {/* LỖI */}
 
+          {(loiKhoiTao || error) && (
+            <div
+              className="rring-error"
+              role="alert"
+            >
+              <p>
+                {loiKhoiTao || error}
               </p>
 
-              <h2>{chiPhiHienThi}</h2>
-
-              <span className="dba-cost-description">
-
-                Tổng chi phí của những nguyên liệu
-                đã xác định được số lượng và giá nhập.
-
-              </span>
-
-              <div className="dba-cost-bottom">
-
-                <div>
-
-                  <small>Mặt hàng cần nhập</small>
-
-                  <strong>
-
-                    {so(ketQua.soCanNhap)}
-
-                  </strong>
-
-                </div>
-
-                <div>
-
-                  <small>Thiếu đơn giá</small>
-
-                  <strong>
-
-                    {so(ketQua.soChuaCoGiaNhap)}
-
-                  </strong>
-
-                </div>
-
-              </div>
-
-              <div className="dba-cost-note">
-
-                Theo đơn giá nhập gần nhất
-
-              </div>
-
-            </article>
-
-            <div className="dba-stats">
-
-              <Stat
-                label="Tổng nguyên liệu"
-                value={so(ketQua.tongNguyenLieu)}
-                icon="package"
-                note="Nguyên liệu đang hoạt động"
-              />
-
-              <Stat
-                label="Đủ dữ liệu"
-                value={so(ketQua.soDuDuLieu)}
-                icon="check"
-                note="Có thể tính nhu cầu dự báo"
-              />
-
-              <Stat
-                label="Cần nhập hàng"
-                value={so(ketQua.soCanNhap)}
-                icon="warning"
-                color="gold"
-                note="Có số lượng đề xuất nhập"
-              />
-
-              <Stat
-                label="Thiếu dữ liệu"
-                value={so(ketQua.soChuaDuDuLieu)}
-                icon="layers"
-                color="blue"
-                note="Cần bổ sung lịch sử tiêu dùng"
-              />
-
-              <Stat
-                label="Chưa có tồn kho"
-                value={so(ketQua.soChuaCoTonKho)}
-                icon="package"
-                color="red"
-                note="Chưa xác định được lượng nhập"
-              />
-
-              <Stat
-                label="Chưa có giá nhập"
-                value={so(ketQua.soChuaCoGiaNhap)}
-                icon="money"
-                color="gold"
-                note="Chi phí có thể chưa đầy đủ"
-              />
-
+              <button
+                type="button"
+                className="rring-btn secondary"
+                onClick={lamMoi}
+              >
+                Thử lại
+              </button>
             </div>
-
-          </section>
-
-          {/* CẢNH BÁO */}
-
-          {ketQua.soDuDuLieu === 0 && (
-
-            <div className="dba-alert warning">
-
-              <Icon name="warning" />
-
-              <div>
-
-                <strong>
-
-                  Chưa đủ dữ liệu dự báo
-
-                </strong>
-
-                <p>
-
-                  Mỗi nguyên liệu cần tối thiểu
-                  28 ngày lịch sử và 14 ngày
-                  có ghi nhận tiêu dùng.
-
-                </p>
-
-              </div>
-
-            </div>
-
           )}
 
-          {ketQua.soChuaCoTonKho > 0 && (
-
-            <div className="dba-alert warning">
-
-              <Icon name="package" />
-
-              <div>
-
-                <strong>
-
-                  {ketQua.soChuaCoTonKho}
-                  {" "}nguyên liệu chưa có tồn kho
-
-                </strong>
-
-                <p>
-
-                  Chưa thể xác định số lượng cần nhập
-                  cho các mặt hàng này.
-
-                </p>
-
+          {!khoiTao &&
+            requestedBranch &&
+            !chiNhanhDuocChon &&
+            !loiKhoiTao && (
+              <div className="rring-error">
+                Chi nhánh trong thông báo
+                không hoạt động hoặc bạn không
+                có quyền truy cập.
+                Vui lòng chọn chi nhánh hợp lệ.
               </div>
-
-            </div>
-
-          )}
-
-          {ketQua.soChuaCoGiaNhap > 0 && (
-
-            <div className="dba-alert warning">
-
-              <Icon name="money" />
-
-              <div>
-
-                <strong>
-
-                  {ketQua.soChuaCoGiaNhap}
-                  {" "}mặt hàng thiếu đơn giá nhập
-
-                </strong>
-
-                <p>
-
-                  Tổng chi phí dự kiến chưa bao gồm
-                  các mặt hàng chưa có giá.
-
-                </p>
-
-              </div>
-
-            </div>
-
-          )}
-
-          {/* BIỂU ĐỒ */}
-
-          <div className="dba-charts">
-
-            <BieuDoDuLieu result={ketQua} />
-
-            <BieuDoDanhMuc
-              data={ketQua.danhSach}
-            />
-
-          </div>
-
-          {/* ƯU TIÊN NHẬP HÀNG */}
-
-          <section className="dba-panel">
-
-            <div className="dba-panel-heading">
-
-              <div>
-
-                <h2>
-                  Nguyên liệu ưu tiên nhập hàng
-                </h2>
-
-                <p>
-
-                  Ưu tiên theo trạng thái tồn kho
-                  và số ngày đủ tồn ước tính.
-
-                </p>
-
-              </div>
-
-              <span className="dba-priority-count">
-
-                {canNhap.length}
-                {" "}mặt hàng cần nhập
-
-              </span>
-
-            </div>
-
-            {topCanNhap.length ? (
-
-              <div className="dba-priority-list">
-
-                {topCanNhap.map((n, i) => (
-
-                  <article
-                    className="dba-priority-item"
-                    key={n.maNguyenLieu}
-                  >
-
-                    <div className="dba-priority-rank">
-
-                      {String(i + 1).padStart(2, "0")}
-
-                    </div>
-
-                    <div className="dba-priority-icon">
-
-                      <Icon name="package" />
-
-                    </div>
-
-                    <div className="dba-priority-name">
-
-                      <strong>
-
-                        {n.tenNguyenLieu}
-
-                      </strong>
-
-                      <small>
-
-                        {n.tenDanhMucNguyenLieu ||
-                          "Chưa phân loại"}
-
-                        {" · "}
-
-                        {n.soNgayDuTon == null
-                          ? "Chưa xác định ngày đủ tồn"
-                          : `Đủ tồn ${so(n.soNgayDuTon)} ngày`}
-
-                      </small>
-
-                    </div>
-
-                    <div className="dba-priority-quantity">
-
-                      <small>Đề xuất nhập</small>
-
-                      <strong>
-
-                        {so(n.deXuatNhap)}
-
-                        {" "}
-
-                        {n.donViTinh}
-
-                      </strong>
-
-                    </div>
-
-                    <div className="dba-priority-price">
-
-                      <small>Chi phí dự kiến</small>
-
-                      <strong>
-
-                        {tien(n.chiPhiNhapDuKien)}
-
-                      </strong>
-
-                    </div>
-
-                    <TrangThai value={n.trangThai} />
-
-                    <button
-                      className="dba-icon-button"
-                      onClick={() => setChiTiet(n)}
-                      aria-label={
-                        `Xem phân tích ${n.tenNguyenLieu}`
-                      }
-                    >
-
-                      <Icon name="arrow" size={18} />
-
-                    </button>
-
-                  </article>
-
-                ))}
-
-              </div>
-
-            ) : (
-
-              <div className="dba-empty">
-
-                <Icon name="package" size={36} />
-
-                <strong>
-
-                  Chưa có mặt hàng được đề xuất nhập
-
-                </strong>
-
-                <span>
-
-                  Kiểm tra các nguyên liệu thiếu dữ liệu
-                  hoặc chưa có tồn kho trước khi kết luận
-                  nhu cầu nhập hàng.
-
-                </span>
-
-              </div>
-
             )}
 
-          </section>
+          {data && (
+            <>
 
-          {/* BẢNG KẾ HOẠCH NHẬP */}
+              {/* THỐNG KÊ */}
 
-          <section className="dba-panel">
-
-            <div className="dba-panel-heading">
-
-              <div>
-
-                <h2>Kế hoạch nhập nguyên liệu</h2>
-
-                <p>
-
-                  Danh sách dự báo trong
-                  {" "}
-                  {ketQua.soNgayDuBao}
-                  {" "}ngày tới
-
-                </p>
-
-              </div>
-
-              <button
-                className="dba-btn outline"
-                onClick={() => {
-
-                  setLocDanhMuc("all");
-                  setLocTrangThai("can-nhap");
-                  setTuKhoa("");
-                  setHienTatCa(false);
-
-                }}
-              >
-
-                <Icon name="warning" size={16} />
-
-                Chỉ xem cần nhập
-
-              </button>
-
-            </div>
-
-            {/* DANH MỤC */}
-
-            <div className="dbnl-categories">
-
-              <button
-                className={
-                  locDanhMuc === "all"
-                    ? "active"
-                    : ""
-                }
-                onClick={() => {
-
-                  setLocDanhMuc("all");
-                  setHienTatCa(false);
-
-                }}
-              >
-
-                Tất cả
-
-                <span>{toanBo.length}</span>
-
-              </button>
-
-              {danhMucs.map(d => (
-
-                <button
-                  key={d.maDanhMucNguyenLieu}
-                  className={
-                    locDanhMuc ===
-                    String(d.maDanhMucNguyenLieu)
-                      ? "active"
-                      : ""
+              <section className="rring-stats">
+                <StatCard
+                  title="Cần xử lý gấp"
+                  value={
+                    canXuLyGap.length
                   }
-                  onClick={() => {
-
-                    setLocDanhMuc(
-                      String(d.maDanhMucNguyenLieu)
-                    );
-
-                    setHienTatCa(false);
-
-                  }}
-                >
-
-                  {d.tenDanhMuc}
-
-                  <span>
-
-                    {toanBo.filter(n =>
-                      n.maDanhMucNguyenLieu ===
-                        d.maDanhMucNguyenLieu
-                    ).length}
-
-                  </span>
-
-                </button>
-
-              ))}
-
-              {toanBo.some(n =>
-                n.maDanhMucNguyenLieu == null
-              ) && (
-
-                <button
-                  className={
-                    locDanhMuc === "none"
-                      ? "active"
-                      : ""
+                  note="Hết hàng hoặc nguy cấp"
+                  color="danger"
+                  active={
+                    filter === "urgent"
                   }
-                  onClick={() => {
-
-                    setLocDanhMuc("none");
-                    setHienTatCa(false);
-
-                  }}
-                >
-
-                  Chưa phân loại
-
-                </button>
-
-              )}
-
-            </div>
-
-            {/* BỘ LỌC */}
-
-            <div className="dba-filters">
-
-              <div className="dba-search">
-
-                <Icon
-                  name="search"
-                  size={18}
-                />
-
-                <input
-                  value={tuKhoa}
-                  onChange={e => {
-
-                    setTuKhoa(e.target.value);
-                    setHienTatCa(false);
-
-                  }}
-                  placeholder="Tìm nguyên liệu..."
-                  aria-label="Tìm nguyên liệu"
-                />
-
-              </div>
-
-              <select
-                value={locTrangThai}
-                onChange={e => {
-
-                  setLocTrangThai(e.target.value);
-                  setHienTatCa(false);
-
-                }}
-                aria-label="Lọc trạng thái"
-              >
-
-                <option value="all">
-
-                  Tất cả trạng thái
-
-                </option>
-
-                <option value="can-nhap">
-
-                  Cần nhập hàng
-
-                </option>
-
-                <option value="HetHang">
-
-                  Hết hàng
-
-                </option>
-
-                <option value="DuTon">
-
-                  Đủ tồn kho
-
-                </option>
-
-                <option value="ChuaCoTonKho">
-
-                  Chưa có tồn kho
-
-                </option>
-
-                <option value="ChuaDuDuLieu">
-
-                  Chưa đủ dữ liệu
-
-                </option>
-
-              </select>
-
-              <button
-                className="dba-btn outline"
-                onClick={() => {
-
-                  setTuKhoa("");
-                  setLocDanhMuc("all");
-                  setLocTrangThai("all");
-                  setHienTatCa(false);
-
-                }}
-              >
-
-                Xóa bộ lọc
-
-              </button>
-
-            </div>
-
-            {/* BẢNG */}
-
-            <div className="dba-table-scroll">
-
-              <table className="dba-table dba-main-table">
-
-                <thead>
-
-                  <tr>
-
-                    <th>Nguyên liệu</th>
-                    <th>Danh mục</th>
-                    <th>ĐVT</th>
-                    <th>Tồn hiện tại</th>
-                    <th>Tồn tối thiểu</th>
-                    <th>Nhu cầu dự báo</th>
-                    <th>Đề xuất nhập</th>
-                    <th>Chi phí dự kiến</th>
-                    <th>Trạng thái</th>
-                    <th>Chi tiết</th>
-
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {danhSachHienThi.map(n => (
-
-                    <tr key={n.maNguyenLieu}>
-
-                      <td>
-
-                        <div className="dba-ingredient-name">
-
-                          <strong>
-
-                            {n.tenNguyenLieu}
-
-                          </strong>
-
-                          <small>
-
-                            #{n.maNguyenLieu}
-
-                          </small>
-
-                        </div>
-
-                      </td>
-
-                      <td>
-
-                        {n.tenDanhMucNguyenLieu ||
-                          "Chưa phân loại"}
-
-                      </td>
-
-                      <td>{n.donViTinh}</td>
-
-                      <td>{so(n.tonHienTai)}</td>
-
-                      <td>
-
-                        {so(n.mucTonToiThieu)}
-
-                      </td>
-
-                      <td className="dba-money">
-
-                        {so(n.nhuCauDuBao)}
-
-                      </td>
-
-                      <td>
-
-                        <span className={
-                          (n.deXuatNhap ?? 0) > 0
-                            ? "dba-need"
-                            : ""
-                        }>
-
-                          {so(n.deXuatNhap)}
-
-                        </span>
-
-                      </td>
-
-                      <td className="dba-nowrap">
-
-                        {tien(n.chiPhiNhapDuKien)}
-
-                      </td>
-
-                      <td>
-
-                        <TrangThai value={n.trangThai} />
-
-                      </td>
-
-                      <td>
-
-                        <button
-                          className="dba-btn outline small"
-                          onClick={() =>
-                            setChiTiet(n)
-                          }
-                        >
-
-                          Phân tích →
-
-                        </button>
-
-                      </td>
-
-                    </tr>
-
-                  ))}
-
-                  {!danhSach.length && (
-
-                    <tr>
-
-                      <td
-                        colSpan={10}
-                        className="dba-empty-cell"
-                      >
-
-                        Không tìm thấy nguyên liệu phù hợp.
-
-                      </td>
-
-                    </tr>
-
-                  )}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-            <div className="dba-table-footer">
-
-              <span>
-
-                Hiển thị {danhSachHienThi.length}
-                /{danhSach.length}
-                {" "}mặt hàng phù hợp
-
-              </span>
-
-              {danhSach.length > 15 && (
-
-                <button
-                  className="dba-btn outline"
                   onClick={() =>
-                    setHienTatCa(v => !v)
+                    chonLoc("urgent")
                   }
-                >
+                />
 
-                  {hienTatCa
-                    ? "Thu gọn danh sách"
-                    : "Xem tất cả nguyên liệu"}
+                <StatCard
+                  title="Cần bổ sung"
+                  value={sapHet.length}
+                  note="Sắp hết hoặc cần nhập"
+                  color="warning"
+                  active={
+                    filter === "warning"
+                  }
+                  onClick={() =>
+                    chonLoc("warning")
+                  }
+                />
 
-                </button>
+                <StatCard
+                  title="Tồn kho an toàn"
+                  value={anToan.length}
+                  note="Chưa phát hiện nguy cơ"
+                  color="safe"
+                  active={
+                    filter === "safe"
+                  }
+                  onClick={() =>
+                    chonLoc("safe")
+                  }
+                />
 
-              )}
+                <StatCard
+                  title="Chưa xác định"
+                  value={
+                    chuaXacDinh.length
+                  }
+                  note="Cần bổ sung dữ liệu"
+                  color="neutral"
+                  active={
+                    filter === "unknown"
+                  }
+                  onClick={() =>
+                    chonLoc("unknown")
+                  }
+                />
+              </section>
 
-            </div>
+              {/* CẢNH BÁO VÀ CHI PHÍ */}
 
-            <div className="dba-filtered-total">
+              <section className="rring-overview">
 
-              <div>
+                <div className="rring-card">
+                  <div className="rring-section-heading">
+                    <div>
+                      <h2>
+                        Nguyên liệu cần xử lý
+                      </h2>
 
-                <small>
+                      <p>
+                        Ưu tiên theo mức độ
+                        thiếu hàng.
+                      </p>
+                    </div>
 
-                  Chi phí đã tính giá theo bộ lọc
-
-                </small>
-
-                <span>
-
-                  {soThieuGiaDaLoc > 0
-                    ? `${soThieuGiaDaLoc} mặt hàng chưa có giá`
-                    : "Chỉ tính các đề xuất nhập đã có chi phí"}
-
-                </span>
-
-              </div>
-
-              <strong>
-
-                {tien(tongChiPhiDaLoc)}
-
-              </strong>
-
-            </div>
-
-          </section>
-
-          {/* KHUYẾN NGHỊ */}
-
-          <div className="dba-bottom-grid">
-
-            <section className="dba-panel">
-
-              <div className="dba-panel-heading">
-
-                <div>
-
-                  <h2>Khuyến nghị nhập hàng</h2>
-
-                  <p>
-
-                    Hỗ trợ quản lý lập kế hoạch nhập kho
-
-                  </p>
-
-                </div>
-
-                <div className="dba-panel-icon">
-
-                  <Icon name="check" />
-
-                </div>
-
-              </div>
-
-              <div className="dba-recommendations">
-
-                {[
-                  "Ưu tiên nguyên liệu hết hàng hoặc dự kiến hết hàng trong thời gian gần.",
-
-                  "Chia rau và thực phẩm tươi sống thành nhiều đợt nhập để bảo đảm chất lượng.",
-
-                  "Kiểm tra tồn thực tế và mức dự trữ tối thiểu trước khi lập phiếu nhập.",
-
-                  "Xác nhận quy cách đóng gói, hạn sử dụng và thời gian giao hàng.",
-
-                  "Dự báo chỉ hỗ trợ quyết định, không tự động tạo phiếu nhập hoặc thay đổi tồn kho.",
-                ].map((text, i) => (
-
-                  <div key={i}>
-
-                    <span>{i + 1}</span>
-
-                    <p>{text}</p>
-
+                    <span className="rring-count">
+                      {canXuLy.length}
+                    </span>
                   </div>
 
-                ))}
+                  {canXuLy.length === 0 ? (
+                    <div className="rring-empty">
+                      Không có cảnh báo cần
+                      xử lý trong kỳ dự báo.
+                    </div>
+                  ) : (
+                    <div className="rring-alert-list">
+                      {canXuLy
+                        .slice(0, 8)
+                        .map((n) => (
+                          <button
+                            type="button"
+                            key={
+                              n.maNguyenLieu
+                            }
+                            className={
+                              `rring-alert-item ${layMucDo(n)}`
+                            }
+                            onClick={() =>
+                              moChiTiet(n)
+                            }
+                          >
+                            <div className="rring-alert-icon">
+                              !
+                            </div>
 
-              </div>
+                            <div className="rring-alert-name">
+                              <strong>
+                                {n.tenNguyenLieu}
+                              </strong>
 
-              <button
-                className="dba-btn primary"
-                onClick={() =>
-                  navigate("/quan-ly-kho")
-                }
+                              <p>
+                                {lyDoCanhBao(n)}
+                              </p>
+                            </div>
+
+                            <div className="rring-alert-stock">
+                              <strong>
+                                {soLuong(
+                                  n.tonHienTai,
+                                  n.donViTinh
+                                )}
+                              </strong>
+
+                              <small>
+                                Tồn hiện tại
+                              </small>
+                            </div>
+
+                            <StatusBadge
+                              item={n}
+                            />
+
+                            <span className="rring-arrow">
+                              ›
+                            </span>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+
+                  {canXuLy.length > 8 && (
+                    <button
+                      type="button"
+                      className="rring-btn secondary rring-view-all"
+                      onClick={() =>
+                        chonLoc("risk")
+                      }
+                    >
+                      Xem tất cả{" "}
+                      {canXuLy.length}{" "}
+                      nguyên liệu cần xử lý
+                    </button>
+                  )}
+                </div>
+
+                {/* CHI PHÍ */}
+
+                <aside className="rring-summary">
+                  <div className="rring-cost">
+                    <span>
+                      Chi phí nhập dự kiến
+                    </span>
+
+                    <strong>
+                      {tien(tongChiPhi)}
+                    </strong>
+
+                    <p>
+                      Trong{" "}
+                      {data.soNgayDuBao}{" "}
+                      ngày tiếp theo.
+                    </p>
+
+                    <div className="rring-cost-divider" />
+
+                    <div className="rring-cost-row">
+                      <span>
+                        Nguyên liệu đề xuất nhập
+                      </span>
+
+                      <b>
+                        {
+                          toanBo.filter(
+                            (n) =>
+                              (n.deXuatNhap ??
+                                0) > 0
+                          ).length
+                        }
+                      </b>
+                    </div>
+
+                    <div className="rring-cost-row">
+                      <span>
+                        Chưa có giá nhập
+                      </span>
+
+                      <b>
+                        {soThieuGia}
+                      </b>
+                    </div>
+
+                    {soThieuGia > 0 && (
+                      <small>
+                        Tổng dự kiến chưa bao gồm
+                        nguyên liệu thiếu đơn giá.
+                      </small>
+                    )}
+                  </div>
+
+                  <div className="rring-card">
+                    <h3>
+                      Tổng quan dữ liệu
+                    </h3>
+
+                    <Info
+                      label="Tổng nguyên liệu"
+                      value={so(
+                        data.tongNguyenLieu
+                      )}
+                    />
+
+                    <Info
+                      label="Đủ dữ liệu dự báo"
+                      value={so(
+                        data.soDuDuLieu
+                      )}
+                    />
+
+                    <Info
+                      label="Chưa đủ dữ liệu"
+                      value={so(
+                        data.soChuaDuDuLieu
+                      )}
+                    />
+
+                    <Info
+                      label="Kỳ dự báo"
+                      value={
+                        `${ngay(
+                          data.tuNgayDuBao
+                        )} - ${ngay(
+                          data.denNgayDuBao
+                        )}`
+                      }
+                    />
+                  </div>
+                </aside>
+              </section>
+
+              {/* KHÔNG TÌM THẤY NGUYÊN LIỆU */}
+
+              {requestedIngredient &&
+                !selected && (
+                  <div className="rring-error">
+                    Không tìm thấy nguyên liệu
+                    được liên kết trong thông báo.
+
+                    <button
+                      type="button"
+                      className="rring-btn secondary"
+                      onClick={dongChiTiet}
+                    >
+                      Bỏ liên kết
+                    </button>
+                  </div>
+                )}
+
+              {/* DANH SÁCH NGUYÊN LIỆU */}
+
+              <section
+                className="rring-card"
+                ref={tableRef}
               >
+                <div className="rring-section-heading">
+                  <div>
+                    <h2>
+                      Kế hoạch nhập nguyên liệu
+                    </h2>
 
-                <Icon name="package" size={17} />
-
-                Đi đến quản lý kho
-
-              </button>
-
-            </section>
-
-            {/* PHƯƠNG PHÁP AI */}
-
-            <section className="dba-panel">
-
-              <div className="dba-panel-heading">
-
-                <div>
-
-                  <h2>Phương pháp dự báo</h2>
-
-                  <p>
-
-                    Nguồn dữ liệu và mô hình tính toán
-
-                  </p>
-
+                    <p>
+                      {danhSachLoc.length} /{" "}
+                      {toanBo.length}{" "}
+                      nguyên liệu
+                    </p>
+                  </div>
                 </div>
 
-                <div className="dba-panel-icon">
+                {/* FILTERS */}
 
-                  <Icon name="spark" />
+                <div className="rring-filters">
+                  <input
+                    type="search"
+                    placeholder="Tìm nguyên liệu..."
+                    value={tuKhoa}
+                    onChange={(e) => {
+                      setTuKhoa(
+                        e.target.value
+                      );
 
+                      setLimit(12);
+                    }}
+                  />
+
+                  <select
+                    value={danhMuc}
+                    onChange={(e) => {
+                      setDanhMuc(
+                        e.target.value
+                      );
+
+                      setLimit(12);
+                    }}
+                  >
+                    <option value="all">
+                      Tất cả danh mục
+                    </option>
+
+                    {danhMucs.map((dm) => (
+                      <option
+                        key={dm}
+                        value={dm}
+                      >
+                        {dm}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={filter}
+                    onChange={(e) => {
+                      setFilter(
+                        e.target.value as BoLoc
+                      );
+
+                      setLimit(12);
+                    }}
+                  >
+                    <option value="all">
+                      Tất cả trạng thái
+                    </option>
+
+                    <option value="urgent">
+                      Cần xử lý gấp
+                    </option>
+
+                    <option value="warning">
+                      Cần bổ sung
+                    </option>
+
+                    <option value="risk">
+                      Tất cả cảnh báo
+                    </option>
+
+                    <option value="safe">
+                      An toàn
+                    </option>
+
+                    <option value="unknown">
+                      Chưa xác định
+                    </option>
+                  </select>
                 </div>
 
-              </div>
+                {/* TABLE */}
 
-              <div className="dba-model-list">
+                <div className="rring-table-scroll">
+                  <table className="rring-table">
+                    <thead>
+                      <tr>
+                        <th>
+                          Nguyên liệu
+                        </th>
 
-                <div>
+                        <th>
+                          Tồn hiện tại
+                        </th>
 
-                  <small>Nguồn dữ liệu</small>
+                        <th>
+                          Nhu cầu dự báo
+                        </th>
 
-                  <strong>
+                        <th>
+                          Đề xuất nhập
+                        </th>
 
-                    Phiếu xuất tiêu dùng hằng ngày
+                        <th>
+                          Chi phí dự kiến
+                        </th>
 
-                  </strong>
+                        <th>
+                          Trạng thái
+                        </th>
 
+                        <th>
+                          Thao tác
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {danhSachLoc
+                        .slice(0, limit)
+                        .map((n) => (
+                          <tr
+                            key={
+                              n.maNguyenLieu
+                            }
+                          >
+                            <td>
+                              <button
+                                type="button"
+                                className="rring-name-button"
+                                onClick={() =>
+                                  moChiTiet(n)
+                                }
+                              >
+                                {n.tenNguyenLieu}
+                              </button>
+
+                              <small className="rring-category">
+                                {
+                                  n.tenDanhMucNguyenLieu ||
+                                  "Chưa phân loại"
+                                }
+                              </small>
+                            </td>
+
+                            <td>
+                              {soLuong(
+                                n.tonHienTai,
+                                n.donViTinh
+                              )}
+                            </td>
+
+                            <td>
+                              {soLuong(
+                                n.nhuCauDuBao,
+                                n.donViTinh
+                              )}
+                            </td>
+
+                            <td>
+                              <strong className={
+                                (n.deXuatNhap ??
+                                  0) > 0
+                                  ? "rring-needed"
+                                  : ""
+                              }>
+                                {soLuong(
+                                  n.deXuatNhap,
+                                  n.donViTinh
+                                )}
+                              </strong>
+                            </td>
+
+                            <td>
+                              {tien(
+                                n.chiPhiNhapDuKien
+                              )}
+                            </td>
+
+                            <td>
+                              <StatusBadge
+                                item={n}
+                              />
+                            </td>
+
+                            <td>
+                              <button
+                                type="button"
+                                className={
+                                  "rring-action " +
+                                  (
+                                    laCanXuLy(n)
+                                      ? "primary"
+                                      : ""
+                                  )
+                                }
+                                onClick={() =>
+                                  moChiTiet(n)
+                                }
+                              >
+                                {laCanXuLy(n)
+                                  ? "Nhập hàng ›"
+                                  : "Chi tiết ›"}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+
+                      {danhSachLoc.length ===
+                        0 && (
+                        <tr>
+                          <td colSpan={7}>
+                            <div className="rring-empty">
+                              Không tìm thấy
+                              nguyên liệu phù hợp.
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
 
-                <div>
+                {/* XEM THÊM */}
 
-                  <small>Thuật toán</small>
+                {limit <
+                  danhSachLoc.length && (
+                  <div className="rring-load-more">
+                    <button
+                      type="button"
+                      className="rring-btn secondary"
+                      onClick={() =>
+                        setLimit(
+                          (v) => v + 20
+                        )
+                      }
+                    >
+                      Xem thêm nguyên liệu
+                    </button>
+                  </div>
+                )}
+              </section>
 
-                  <strong>
-
-                    Naive Forecast,
-                    Moving Average,
-                    Seasonal Naive,
-                    Hybrid Forecast
-
-                  </strong>
-
-                </div>
-
-                <div>
-
-                  <small>Điều kiện dữ liệu</small>
-
-                  <strong>
-
-                    Tối thiểu 28 ngày lịch sử và
-                    14 ngày có tiêu dùng
-
-                  </strong>
-
-                </div>
-
-                <div>
-
-                  <small>Đề xuất nhập</small>
-
-                  <strong>
-
-                    Nhu cầu dự báo + tồn tối thiểu
-                    − tồn hiện tại
-
-                  </strong>
-
-                </div>
-
-                <div>
-
-                  <small>Ước tính chi phí</small>
-
-                  <strong>
-
-                    Số lượng đề xuất nhập
-                    × đơn giá nhập gần nhất
-
-                  </strong>
-
-                </div>
-
-              </div>
-
-            </section>
-
-          </div>
-
-          <div className="dba-disclaimer">
-
-            <Icon name="warning" size={18} />
-
-            <div>
-
-              <p>{ketQua.ghiChu}</p>
-
-              <p>
-
-                Nếu sử dụng dữ liệu kiểm thử,
-                kết quả chỉ có giá trị minh họa.
-                Dự báo không đảm bảo nhu cầu
-                thực tế trong tương lai.
-
+              <p className="rring-note">
+                Dự báo sử dụng dữ liệu tiêu dùng
+                trong lịch sử. Số lượng và giá
+                nhập cần được kiểm tra trước
+                khi xác nhận nhận hàng.
               </p>
+            </>
+          )}
 
-            </div>
+          {/* MODAL */}
 
-          </div>
+          {selected && data && (
+            <ChiTietNguyenLieu
+              key={
+                `${data.maChiNhanh}-${selected.maNguyenLieu}`
+              }
 
+              item={selected}
+
+              maChiNhanh={
+                data.maChiNhanh
+              }
+
+              tenChiNhanh={
+                data.tenChiNhanh
+              }
+
+              onClose={dongChiTiet}
+
+              onNhapThanhCong={
+                xuLyNhapThanhCong
+              }
+            />
+          )}
         </>
-
       )}
-
-      <footer className="dba-footer">
-
-        <strong>RestoRevenue AI</strong>
-
-        {" — Intelligent Inventory Forecast"}
-
-      </footer>
-
-      {chiTiet && (
-
-        <ChiTietNguyenLieu
-          key={chiTiet.maNguyenLieu}
-          item={chiTiet}
-          onClose={() => setChiTiet(null)}
-        />
-
-      )}
-
-    </main>
-
-  );
-}
-
-// ==============================================
-// COMPONENT CHÍNH
-// ==============================================
-
-export default function DuBaoNguyenLieuPage() {
- 
-
-  const [phuongPhap, setPhuongPhap] =
-    useState<"truc-tiep" | "bom">(
-      "truc-tiep"
-    );
-
-  const chuQuan = laChuQuan();
-
-  return (
-
-    <div className="dba-page">
-
-      
-
-      {chuQuan && (
-
-        <div className="dba-owner-navigation">
-
-          <nav className="dba-tabs">
-
-            <button
-              className={
-                phuongPhap === "truc-tiep"
-                  ? "active"
-                  : ""
-              }
-              onClick={() =>
-                setPhuongPhap("truc-tiep")
-              }
-            >
-
-              <Icon name="chart" size={18} />
-
-              Dự báo theo tiêu dùng
-
-            </button>
-
-            <button
-              className={
-                phuongPhap === "bom"
-                  ? "active"
-                  : ""
-              }
-              onClick={() =>
-                setPhuongPhap("bom")
-              }
-            >
-
-              <Icon name="layers" size={18} />
-
-              Dự báo theo BOM
-
-            </button>
-
-          </nav>
-
-        </div>
-
-      )}
-
-      {phuongPhap === "bom" && chuQuan ? (
-
-        <div className="dba-bom-content">
-
-          <DuBaoBOMTab />
-
-        </div>
-
-      ) : (
-
-        <DuBaoTrucTiep />
-
-      )}
-
     </div>
-
   );
 }
+
+// =====================================================
+// CSS RIÊNG CỦA TRANG
+// Không ảnh hưởng Sidebar và các trang khác.
+// =====================================================
+
+const PAGE_CSS = `
+
+.rring-page {
+  --green: #193d30;
+  --dark: #0f3024;
+  --gold: #d6b879;
+  --muted: #738078;
+  --border: #e3e7df;
+
+  min-height: 100vh;
+  padding: 32px;
+  background: #f5f4ee;
+  color: var(--green);
+  font-family: inherit;
+}
+
+.rring-page *,
+.rring-dialog * {
+  box-sizing: border-box;
+}
+
+.rring-page button,
+.rring-page input,
+.rring-page select {
+  font-family: inherit;
+}
+
+.rring-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+.rring-header h1 {
+  margin: 0 0 10px;
+  color: var(--green);
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -1.2px;
+  font-weight: 800;
+}
+
+.rring-header p,
+.rring-section-heading p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* BUTTONS */
+
+.rring-btn {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid #193d30;
+  border-radius: 9px;
+  background: #193d30;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.rring-btn.secondary {
+  background: #fff;
+  color: #193d30;
+  border-color: #dce4da;
+}
+
+.rring-btn:hover:not(:disabled) {
+  box-shadow: 0 3px 12px #193d3010;
+  transform: translateY(-1px);
+}
+
+.rring-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* TABS */
+
+.rring-tabs,
+.rring-detail-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #dfe5db;
+  overflow-x: auto;
+}
+
+.rring-tabs button,
+.rring-detail-tabs button {
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #718075;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rring-tabs button.active,
+.rring-detail-tabs button.active {
+  color: #193d30;
+  border-bottom-color: #193d30;
+}
+
+/* CARDS */
+
+.rring-card {
+  min-width: 0;
+  padding: 23px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 1px solid #e3e7df;
+  border-radius: 15px;
+}
+
+.rring-card h3 {
+  margin: 0 0 12px;
+  color: #193d30;
+  font-size: 16px;
+}
+
+/* CONFIG */
+
+.rring-config {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 16px;
+}
+
+.rring-config label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rring-config label span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #617267;
+}
+
+.rring-config select,
+.rring-filters input,
+.rring-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid #dce4dc;
+  outline: none;
+  background: #fff;
+  color: #233f34;
+  font-size: 13px;
+}
+
+.rring-config select:focus,
+.rring-filters input:focus,
+.rring-filters select:focus {
+  border-color: #51836a;
+  box-shadow: 0 0 0 3px #193d300b;
+}
+
+/* STATS */
+
+.rring-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.rring-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 150px;
+  gap: 10px;
+  padding: 20px;
+  text-align: left;
+  border: 1px solid #e3e7df;
+  border-radius: 15px;
+  background: #fff;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.rring-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 18px rgba(25,61,48,.07);
+}
+
+.rring-stat.selected {
+  outline: 2px solid #ae925b;
+  outline-offset: 2px;
+}
+
+.rring-stat > span {
+  font-size: 13px;
+  font-weight: 750;
+  color: #647369;
+}
+
+.rring-stat strong {
+  font-size: 38px;
+  line-height: 1.2;
+  letter-spacing: -1.5px;
+}
+
+.rring-stat small {
+  color: #788379;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.rring-stat.danger {
+  background: #fff8f5;
+  border-color: #efded8;
+}
+
+.rring-stat.danger strong {
+  color: #bc5545;
+}
+
+.rring-stat.warning {
+  background: #fcf8ed;
+  border-color: #eee3cb;
+}
+
+.rring-stat.warning strong {
+  color: #ac8134;
+}
+
+.rring-stat.safe {
+  background: #193d30;
+  border-color: #193d30;
+}
+
+.rring-stat.safe strong {
+  color: #e3c98e;
+}
+
+.rring-stat.safe span,
+.rring-stat.safe small {
+  color: #d2e2d5;
+}
+
+.rring-stat.neutral strong {
+  color: #718075;
+}
+
+/* OVERVIEW */
+
+.rring-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.rring-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.rring-section-heading h2 {
+  margin: 0 0 7px;
+  color: #193d30;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+}
+
+.rring-count {
+  padding: 9px 13px;
+  border-radius: 9px;
+  color: #8e7139;
+  background: #f5edda;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.rring-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rring-alert-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0,1fr) auto auto 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 12px;
+  background: #fafbf8;
+  border: 1px solid #e4e8df;
+  border-left: 3px solid #c9a961;
+  border-radius: 11px;
+  text-align: left;
+  color: #193d30;
+  cursor: pointer;
+  transition: .18s;
+}
+
+.rring-alert-item:hover {
+  border-color: #b6c5b6;
+  background: #f0f5ed;
+}
+
+.rring-alert-item.HetHang,
+.rring-alert-item.NguyCap {
+  border-left-color: #c15e4e;
+}
+
+.rring-alert-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: #f5ecda;
+  border-radius: 10px;
+  color: #a37b35;
+  font-weight: 800;
+  font-size: 19px;
+}
+
+.rring-alert-item.HetHang .rring-alert-icon,
+.rring-alert-item.NguyCap .rring-alert-icon {
+  color: #b64a3e;
+  background: #f9e4df;
+}
+
+.rring-alert-name strong {
+  font-size: 14px;
+}
+
+.rring-alert-name p {
+  margin: 5px 0 0;
+  color: #778379;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rring-alert-stock {
+  text-align: right;
+}
+
+.rring-alert-stock strong {
+  display: block;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.rring-alert-stock small {
+  display: block;
+  margin-top: 4px;
+  color: #7d887e;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.rring-arrow {
+  font-size: 22px;
+  color: #819082;
+}
+
+.rring-view-all {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* STATUS */
+
+.rring-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.rring-status-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rring-status.HetHang,
+.rring-status.NguyCap {
+  background: #fbe7e2;
+  color: #b94c3e;
+}
+
+.rring-status.SapHet,
+.rring-status.CanNhap {
+  background: #f8efdb;
+  color: #9b7430;
+}
+
+.rring-status.AnToan {
+  background: #e5f1e7;
+  color: #3d794e;
+}
+
+.rring-status.ChuaXacDinh {
+  background: #eef0ed;
+  color: #768077;
+}
+
+/* COST */
+
+.rring-cost {
+  padding: 24px;
+  margin-bottom: 20px;
+  background: linear-gradient(145deg,#244d3c,#0f3024);
+  color: #fff;
+  border-radius: 15px;
+}
+
+.rring-cost > span {
+  color: #cbdacc;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.rring-cost > strong {
+  display: block;
+  margin: 15px 0;
+  font-size: clamp(22px,2.5vw,30px);
+  line-height: 1.3;
+  color: #e3c98e;
+  font-weight: 800;
+  letter-spacing: -.8px;
+  overflow-wrap: anywhere;
+}
+
+.rring-cost p,
+.rring-cost small {
+  color: #c1d1c3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rring-cost-divider {
+  height: 1px;
+  margin: 20px 0;
+  background: #ffffff26;
+}
+
+.rring-cost-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+
+/* TABLE */
+
+.rring-filters {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.rring-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e6eae3;
+  border-radius: 11px;
+}
+
+.rring-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  background: #fff;
+  font-size: 13px;
+}
+
+.rring-table th {
+  padding: 15px 13px;
+  background: #f2f5ef;
+  color: #617566;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.rring-table td {
+  padding: 16px 13px;
+  border-top: 1px solid #edf0ea;
+  color: #355044;
+  white-space: nowrap;
+}
+
+.rring-table tbody tr:hover {
+  background: #fafbf8;
+}
+
+.rring-name-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #193d30;
+  text-align: left;
+  font-weight: 750;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rring-name-button:hover {
+  text-decoration: underline;
+}
+
+.rring-category {
+  display: block;
+  margin-top: 5px;
+  color: #879387;
+  font-size: 11px;
+}
+
+.rring-needed {
+  color: #aa7830;
+}
+
+.rring-action {
+  padding: 8px 12px;
+  border: 1px solid #dce5db;
+  background: #f1f5ef;
+  color: #193d30;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rring-action.primary {
+  border-color: #193d30;
+  background: #193d30;
+  color: #fff;
+}
+
+.rring-action:hover {
+  opacity: .85;
+}
+
+.rring-load-more {
+  text-align: center;
+  margin-top: 18px;
+}
+
+/* MODAL */
+
+.rring-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(970px,calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #e0e6dc;
+  border-radius: 20px;
+  background: #fdfcf8;
+  color: #193d30;
+  overflow: auto;
+  box-shadow: 0 24px 80px #0f30243d;
+}
+
+.rring-dialog::backdrop {
+  background: rgba(14,40,28,.58);
+  backdrop-filter: blur(4px);
+}
+
+.rring-detail {
+  padding: 26px;
+}
+
+.rring-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.rring-detail-header small {
+  color: #829084;
+  font-size: 12px;
+}
+
+.rring-detail-header h2 {
+  margin: 7px 0 12px;
+  color: #193d30;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.rring-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #768577;
+  font-size: 12px;
+}
+
+.rring-close {
+  width: 37px;
+  height: 37px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #eaf0e8;
+  color: #45614f;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+/* ALERT MODAL */
+
+.rring-alert {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #eee0c7;
+  border-radius: 12px;
+  background: #fcf3df;
+  color: #917133;
+  font-size: 13px;
+}
+
+.rring-alert p {
+  margin: 6px 0 0;
+  line-height: 1.7;
+}
+
+.rring-alert.HetHang,
+.rring-alert.NguyCap {
+  background: #fff0eb;
+  color: #a94839;
+  border-color: #efd7d0;
+}
+
+.rring-alert.AnToan {
+  background: #edf6eb;
+  color: #3d7348;
+  border-color: #dbe9d7;
+}
+
+.rring-alert.ChuaXacDinh {
+  background: #f1f2ef;
+  color: #6f7c71;
+  border-color: #e0e4dd;
+}
+
+/* DETAIL METRICS */
+
+.rring-detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.rring-detail-metrics > div {
+  padding: 17px;
+  border: 1px solid #e5e9df;
+  border-radius: 13px;
+  background: #f1f5ed;
+}
+
+.rring-detail-metrics span {
+  display: block;
+  color: #748275;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.rring-detail-metrics strong {
+  display: block;
+  margin: 10px 0 5px;
+  color: #193d30;
+  font-size: 29px;
+  font-weight: 800;
+}
+
+.rring-detail-metrics small {
+  color: #859187;
+  font-size: 12px;
+}
+
+.rring-detail-info {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 0 25px;
+  margin: 20px 0 24px;
+}
+
+.rring-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e9ede5;
+  font-size: 12px;
+}
+
+.rring-info span {
+  color: #7a877b;
+}
+
+.rring-info strong {
+  color: #345444;
+  text-align: right;
+  font-size: 12px;
+}
+
+.rring-detail-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid #e5e9e1;
+}
+
+/* CHART */
+
+.rring-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.rring-chart-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0,1fr) 100px;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.rring-chart-row > span {
+  color: #788478;
+}
+
+.rring-chart-row > strong {
+  text-align: right;
+  color: #355844;
+}
+
+.rring-chart-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e8ede5;
+}
+
+.rring-chart-fill {
+  height: 100%;
+  border-radius: 20px;
+  background: linear-gradient(90deg,#285440,#82a68a);
+}
+
+/* AI MODEL */
+
+.rring-model-current {
+  padding: 20px;
+  margin-bottom: 18px;
+  border: 1px solid #e2e9de;
+  border-radius: 12px;
+  background: #eef4eb;
+}
+
+.rring-model-current small {
+  color: #7d8b7e;
+}
+
+.rring-model-current strong {
+  display: block;
+  margin: 7px 0;
+  color: #193d30;
+  font-size: 21px;
+}
+
+.rring-model-current p {
+  margin: 0;
+  font-size: 12px;
+  color: #5e7161;
+}
+
+.rring-best {
+  display: block;
+  margin-top: 5px;
+  color: #3d794e;
+  font-weight: 700;
+}
+
+/* STATES */
+
+.rring-empty {
+  padding: 28px 15px;
+  text-align: center;
+  color: #879185;
+  font-size: 13px;
+}
+
+.rring-note {
+  margin: 20px 0 0;
+  color: #849084;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.rring-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 45px 15px;
+  text-align: center;
+}
+
+.rring-loading h3 {
+  margin: 17px 0 5px;
+  color: #193d30;
+}
+
+.rring-loading p {
+  color: #829084;
+  font-size: 13px;
+}
+
+.rring-spinner {
+  width: 35px;
+  height: 35px;
+  border: 3px solid #e2e9e0;
+  border-top-color: #193d30;
+  border-radius: 50%;
+  animation: rring-spin .8s linear infinite;
+}
+
+@keyframes rring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rring-error,
+.rring-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px;
+  margin: 15px 0;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.rring-error {
+  background: #fdf0ec;
+  border: 1px solid #efd9d3;
+  color: #a84e42;
+}
+
+.rring-success {
+  background: #edf6ed;
+  border: 1px solid #d4e7d3;
+  color: #31653e;
+}
+
+.rring-success p,
+.rring-error p {
+  margin: 4px 0;
+}
+
+.rring-success button {
+  border: 0;
+  background: transparent;
+  color: #31653e;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1250px) {
+  .rring-page {
+    padding: 24px;
+  }
+
+  .rring-overview {
+    grid-template-columns: minmax(0,1.8fr) minmax(240px,1fr);
+  }
+
+  .rring-alert-item {
+    grid-template-columns: 32px minmax(0,1fr) auto 10px;
+  }
+
+  .rring-alert-stock {
+    display: none;
+  }
+
+  .rring-alert-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rring-stat {
+    padding: 15px;
+  }
+}
+
+@media(max-width:1050px) {
+  .rring-overview {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .rring-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+
+  .rring-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:900px) {
+  .rring-page {
+    padding-top: 70px;
+  }
+}
+
+@media(max-width:650px) {
+  .rring-page {
+    padding: 70px 12px 25px;
+  }
+
+  .rring-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .rring-header h1 {
+    font-size: 27px;
+  }
+
+  .rring-header > button {
+    align-self: flex-end;
+  }
+
+  .rring-card {
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+
+  .rring-config,
+  .rring-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .rring-stats {
+    gap: 10px;
+  }
+
+  .rring-stat {
+    min-height: 120px;
+    padding: 14px;
+  }
+
+  .rring-stat strong {
+    font-size: 30px;
+  }
+
+  .rring-summary {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .rring-alert-item {
+    grid-template-columns: 30px minmax(0,1fr) auto;
+    gap: 8px;
+    padding: 12px 9px;
+  }
+
+  .rring-alert-name strong {
+    font-size: 13px;
+  }
+
+  .rring-alert-name p {
+    font-size: 11px;
+  }
+
+  .rring-alert-item .rring-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .rring-arrow {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .rring-dialog {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: 95vh;
+    border-radius: 14px;
+  }
+
+  .rring-detail {
+    padding: 15px;
+  }
+
+  .rring-detail-header h2 {
+    font-size: 23px;
+  }
+
+  .rring-detail-metrics {
+    gap: 7px;
+  }
+
+  .rring-detail-metrics > div {
+    padding: 11px;
+  }
+
+  .rring-detail-metrics strong {
+    font-size: 23px;
+  }
+
+  .rring-detail-metrics span {
+    font-size: 10px;
+  }
+
+  .rring-detail-info {
+    grid-template-columns: 1fr;
+  }
+
+  .rring-detail-tabs {
+    gap: 14px;
+  }
+
+  .rring-detail-tabs button {
+    font-size: 11px;
+  }
+
+  .rring-chart-row {
+    grid-template-columns: 75px minmax(0,1fr) 65px;
+    gap: 8px;
+    font-size: 10px;
+  }
+}
+
+`;

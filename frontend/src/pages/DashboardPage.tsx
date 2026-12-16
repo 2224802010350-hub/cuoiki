@@ -24,6 +24,12 @@ type MenuItem = {
 
 const ownerMenus: MenuItem[] = [
   {
+    title: "Nội quy & đào tạo",
+    description: "Quản lý nội quy, phúc lợi và tài liệu đào tạo nhân viên.",
+    path: "/so-tay-nhan-vien",
+    icon: 3,
+  },
+  {
     title: "Chi nhánh",
     description: "Quản lý các chi nhánh trong hệ thống.",
     path: "/chi-nhanh",
@@ -85,6 +91,12 @@ const ownerMenus: MenuItem[] = [
     icon: 1,
     ai: true,
   },
+  {
+    "title": "Yêu cầu giờ công",
+    "description": "Kiểm tra và duyệt yêu cầu giờ công.",
+    "path": "/khong-gian-nhan-vien?tab=gio-cong",
+    "icon": 0
+  },
 ];
 
 // ==========================================
@@ -141,6 +153,30 @@ const managerMenus: MenuItem[] = [
     path: "/van-de",
     icon: 2,
   },
+  {
+    "title": "Lịch làm việc",
+    "description": "Phân công lịch làm cho nhân viên.",
+    "path": "/khong-gian-nhan-vien?tab=lich",
+    "icon": 3
+  },
+  {
+    "title": "Yêu cầu giờ công",
+    "description": "Theo dõi đề xuất giờ công.",
+    "path": "/khong-gian-nhan-vien?tab=gio-cong",
+    "icon": 2
+  },
+  {
+    "title": "Bàn giao ca",
+    "description": "Theo dõi bàn giao công việc.",
+    "path": "/khong-gian-nhan-vien?tab=ban-giao",
+    "icon": 8
+  },
+  {
+    "title": "Sổ tay nhân viên",
+    "description": "Quản lý nội quy và hướng dẫn.",
+    "path": "/khong-gian-nhan-vien?tab=so-tay",
+    "icon": 4
+  },
 ];
 
 // ==========================================
@@ -148,6 +184,13 @@ const managerMenus: MenuItem[] = [
 // ==========================================
 
 const employeeMenus: MenuItem[] = [
+  {
+    title: "Không gian của tôi",
+    description: "Hồ sơ, thông báo, lịch làm và đăng ký ca.",
+    path: "/khong-gian-nhan-vien",
+    icon: 3
+  },
+
   {
     title: "Chấm công",
     description: "Chấm công vào và ra ca bằng camera kết hợp GPS.",
@@ -177,6 +220,42 @@ const employeeMenus: MenuItem[] = [
     description: "Ghi nhận vấn đề phát sinh trong ca làm.",
     path: "/van-de",
     icon: 7,
+  },
+  {
+    "title": "Thông báo cá nhân",
+    "description": "Xem thông báo dành riêng cho bạn.",
+    "path": "/khong-gian-nhan-vien?tab=thong-bao",
+    "icon": 2
+  },
+  {
+    "title": "Sổ tay nhân viên",
+    "description": "Tra cứu nội quy và quy trình.",
+    "path": "/khong-gian-nhan-vien?tab=so-tay",
+    "icon": 3
+  },
+  {
+    "title": "Lịch làm việc",
+    "description": "Xem lịch làm việc được phân công.",
+    "path": "/khong-gian-nhan-vien?tab=lich",
+    "icon": 8
+  },
+  {
+    "title": "Hồ sơ cá nhân",
+    "description": "Xem thông tin cá nhân.",
+    "path": "/khong-gian-nhan-vien?tab=ho-so",
+    "icon": 6
+  },
+  {
+    "title": "Yêu cầu điều chỉnh giờ công",
+    "description": "Gửi yêu cầu điều chỉnh giờ công.",
+    "path": "/khong-gian-nhan-vien?tab=gio-cong",
+    "icon": 7
+  },
+  {
+    "title": "Bàn giao ca",
+    "description": "Bàn giao và tiếp nhận công việc.",
+    "path": "/khong-gian-nhan-vien?tab=ban-giao",
+    "icon": 2
   },
 ];
 

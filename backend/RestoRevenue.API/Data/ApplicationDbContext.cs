@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using RestoRevenue.API.Models;
 
@@ -36,6 +35,9 @@ namespace RestoRevenue.API.Data
         public DbSet<ChiTietDonHang> ChiTietDonHangs { get; set; }
         public DbSet<HoaDon> HoaDons { get; set; }
 
+        // Thanh toán trực tuyến VNPAY
+        public DbSet<GiaoDichVnPay> GiaoDichVnPays { get; set; }
+
         // Kho
         public DbSet<NguyenLieu> NguyenLieus { get; set; }
         public DbSet<DanhMucNguyenLieu> DanhMucNguyenLieus { get; set; }
@@ -72,7 +74,8 @@ namespace RestoRevenue.API.Data
         // MODEL CONFIGURATION
         // =====================================================
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(
+            ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
@@ -291,6 +294,133 @@ namespace RestoRevenue.API.Data
             modelBuilder.Entity<HoaDon>()
                 .HasIndex(hd => hd.MaDonHang)
                 .IsUnique();
+
+            // =====================================================
+            // GIAO DỊCH THANH TOÁN VNPAY
+            // =====================================================
+
+            modelBuilder.Entity<GiaoDichVnPay>(entity =>
+            {
+                entity.ToTable("GiaoDichVnPays");
+
+                entity.HasKey(g => g.MaGiaoDich);
+
+                // Mã tham chiếu gửi sang VNPAY.
+                entity.Property(g => g.MaThamChieu)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.HasIndex(g => g.MaThamChieu)
+                    .IsUnique();
+
+                // Số tiền được tính từ Backend.
+                entity.Property(g => g.SoTien)
+                    .HasPrecision(18, 2);
+
+                entity.Property(g => g.TrangThai)
+                    .HasMaxLength(30)
+                    .IsRequired()
+                    .HasDefaultValue("ChoThanhToan");
+
+                entity.Property(g => g.NoiDungThanhToan)
+                    .HasMaxLength(255);
+
+                entity.Property(g => g.MaGiaoDichVnpay)
+                    .HasMaxLength(100);
+
+                entity.Property(g => g.MaNganHang)
+                    .HasMaxLength(50);
+
+                entity.Property(g => g.MaGiaoDichNganHang)
+                    .HasMaxLength(100);
+
+                entity.Property(g => g.LoaiThe)
+                    .HasMaxLength(30);
+
+                entity.Property(g => g.MaPhanHoi)
+                    .HasMaxLength(10);
+
+                entity.Property(g => g.TrangThaiGiaoDich)
+                    .HasMaxLength(10);
+
+                entity.Property(g => g.GhiChu)
+                    .HasMaxLength(500);
+
+                // Tìm kiếm lịch sử giao dịch theo đơn hàng.
+                entity.HasIndex(g => new
+                {
+                    g.MaDonHang,
+                    g.TrangThai
+                });
+
+                // Mỗi đơn chỉ được có một giao dịch
+                // đang chờ hoặc cần đối soát.
+                entity.HasIndex(g => g.MaDonHang)
+                    .IsUnique()
+                    .HasFilter(
+                        "[TrangThai] IN " +
+                        "('ChoThanhToan', 'CanDoiSoat')"
+                    );
+
+                // Một giao dịch thành công chỉ được
+                // liên kết với một hóa đơn.
+                entity.HasIndex(g => g.MaHoaDon)
+                    .IsUnique()
+                    .HasFilter("[MaHoaDon] IS NOT NULL");
+
+                // Không trùng mã giao dịch thành công
+                // do VNPAY cung cấp.
+                entity.HasIndex(g => g.MaGiaoDichVnpay)
+                    .IsUnique()
+                    .HasFilter(
+                        "[MaGiaoDichVnpay] IS NOT NULL " +
+                        "AND [TrangThai] = 'ThanhCong'"
+                    );
+
+                // Hỗ trợ thống kê theo chi nhánh.
+                entity.HasIndex(g => new
+                {
+                    g.MaChiNhanh,
+                    g.ThoiGianTao
+                });
+
+                // Hỗ trợ truy vấn giao dịch chờ xử lý.
+                entity.HasIndex(g => new
+                {
+                    g.TrangThai,
+                    g.ThoiGianHetHan
+                });
+
+                // Liên kết đơn hàng.
+                entity.HasOne(g => g.DonHang)
+                    .WithMany()
+                    .HasForeignKey(g => g.MaDonHang)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Nhân viên thực hiện thanh toán.
+                entity.HasOne(g => g.NhanVien)
+                    .WithMany()
+                    .HasForeignKey(g => g.MaNhanVien)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Chi nhánh thanh toán.
+                entity.HasOne(g => g.ChiNhanh)
+                    .WithMany()
+                    .HasForeignKey(g => g.MaChiNhanh)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Ca làm thực hiện thanh toán.
+                entity.HasOne(g => g.CaLam)
+                    .WithMany()
+                    .HasForeignKey(g => g.MaCa)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Hóa đơn được tạo sau khi IPN thành công.
+                entity.HasOne(g => g.HoaDon)
+                    .WithMany()
+                    .HasForeignKey(g => g.MaHoaDon)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             // =====================================================
             // TỒN KHO

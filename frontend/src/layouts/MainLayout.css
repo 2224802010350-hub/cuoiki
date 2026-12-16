@@ -1,26 +1,20 @@
-
-/* ==========================================
-   RESTOREVENUE AI - MAIN LAYOUT
-========================================== */
-
 .rr-app-layout {
-  --rr-sidebar-width: 268px;
+  --rr-sidebar-expanded: 250px;
+  --rr-sidebar-collapsed: 76px;
+  --rr-sidebar-width: var(--rr-sidebar-expanded);
 
   display: flex;
   width: 100%;
   min-height: 100vh;
-
-  background: #f5f2e9;
+  background: #f4f5ef;
 }
 
 .rr-app-main {
   flex: 1;
   min-width: 0;
   min-height: 100vh;
-
   margin-left: var(--rr-sidebar-width);
-
-  transition: margin-left .25s ease;
+  transition: margin-left 0.25s ease;
 }
 
 .rr-app-content {
@@ -29,30 +23,9 @@
   min-height: 100vh;
 }
 
-/*
-  Sidebar mặc định rộng 268px.
-  Khi thu gọn còn 78px, MainLayout tự
-  nhận biết trạng thái qua class trên Sidebar.
-*/
-
-.rr-app-layout:has(.rr-sidebar.collapsed) {
-  --rr-sidebar-width: 78px;
+.rr-app-layout:has(.rr-sidebar.is-collapsed) {
+  --rr-sidebar-width: var(--rr-sidebar-collapsed);
 }
-
-/* TABLET / MOBILE */
-
-@media (max-width: 900px) {
-  .rr-app-main {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .rr-app-layout {
-    min-width: 0;
-  }
-}
-
-/* CHỐNG TRÀN NGANG */
 
 .rr-app-main,
 .rr-app-content {
@@ -63,5 +36,23 @@
   .rr-app-main,
   .rr-app-content {
     overflow-x: hidden;
+  }
+}
+
+@media (max-width: 900px) {
+  .rr-app-main {
+    margin-left: 0;
+    width: 100%;
+    padding-top: 58px;
+  }
+
+  .rr-app-layout {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-app-main {
+    transition: none;
   }
 }

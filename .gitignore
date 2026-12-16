@@ -46,3 +46,6 @@ database/*.ndf
 *.bak
 *.ndf
 
+
+# Backup files
+*.backup-*

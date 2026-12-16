@@ -2243,3 +2243,7 @@
     transition: none !important;
   }
 }
+/* VNPAY - bố cục thẻ thống kê thanh toán */
+.odt-page .odt-payment-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}

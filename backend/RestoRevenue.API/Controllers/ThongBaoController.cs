@@ -1,4 +1,7 @@
+using System;
+using System.Linq;
 using System.Security.Claims;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +12,7 @@ namespace RestoRevenue.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "ChuQuan,QuanLyChiNhanh")]
+    [Authorize(Roles = "ChuQuan,QuanLyChiNhanh,NhanVien")]
     public class ThongBaoController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -20,17 +23,20 @@ namespace RestoRevenue.API.Controllers
             _context = context;
         }
 
-        // ==========================================
+        // =====================================================
         // KIỂM TRA TÀI KHOẢN VÀ PHÂN QUYỀN
-        // ==========================================
+        // =====================================================
 
         private async Task<IQueryable<NguoiNhanThongBao>?>
             LayThongBaoCuaToi()
         {
             var claim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+                ClaimTypes.NameIdentifier
+            );
 
-            if (!int.TryParse(claim, out var maTaiKhoan))
+            if (!int.TryParse(
+                claim,
+                out var maTaiKhoan))
             {
                 return null;
             }
@@ -39,37 +45,46 @@ namespace RestoRevenue.API.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t =>
                     t.MaTaiKhoan == maTaiKhoan &&
-                    t.TrangThai);
+                    t.TrangThai
+                );
 
             if (taiKhoan == null)
                 return null;
 
+            if (!User.IsInRole(taiKhoan.VaiTro))
+                return null;
+
             var query = _context.NguoiNhanThongBaos
                 .Where(n =>
-                    n.MaTaiKhoan == maTaiKhoan);
+                    n.MaTaiKhoan == maTaiKhoan
+                );
 
-            // Chủ quán nhận thông báo toàn hệ thống.
+            // =================================================
+            // CHỦ QUÁN
+            // =================================================
 
-            if (taiKhoan.VaiTro == "ChuQuan" &&
-                User.IsInRole("ChuQuan"))
+            if (taiKhoan.VaiTro == "ChuQuan")
             {
                 return query;
             }
 
-            // Quản lý chỉ nhận thông báo chi nhánh mình.
+            // =================================================
+            // QUẢN LÝ VÀ NHÂN VIÊN
+            // =================================================
 
-            if (taiKhoan.VaiTro == "QuanLyChiNhanh" &&
-                User.IsInRole("QuanLyChiNhanh"))
+            if (taiKhoan.VaiTro == "QuanLyChiNhanh" ||
+                taiKhoan.VaiTro == "NhanVien")
             {
-                var maChiNhanh =
-                    await _context.NhanViens
-                        .Where(n =>
-                            n.MaTaiKhoan == maTaiKhoan &&
-                            n.TrangThai &&
-                            n.ChiNhanh != null &&
-                            n.ChiNhanh.TrangThai)
-                        .Select(n => (int?)n.MaChiNhanh)
-                        .FirstOrDefaultAsync();
+                var maChiNhanh = await _context.NhanViens
+                    .AsNoTracking()
+                    .Where(n =>
+                        n.MaTaiKhoan == maTaiKhoan &&
+                        n.TrangThai &&
+                        n.ChiNhanh != null &&
+                        n.ChiNhanh.TrangThai
+                    )
+                    .Select(n => (int?)n.MaChiNhanh)
+                    .FirstOrDefaultAsync();
 
                 if (!maChiNhanh.HasValue)
                     return null;
@@ -77,16 +92,17 @@ namespace RestoRevenue.API.Controllers
                 return query.Where(n =>
                     n.ThongBao != null &&
                     n.ThongBao.MaChiNhanh ==
-                        maChiNhanh.Value);
+                        maChiNhanh.Value
+                );
             }
 
             return null;
         }
 
-        // ==========================================
+        // =====================================================
         // DANH SÁCH THÔNG BÁO
         // GET: api/ThongBao
-        // ==========================================
+        // =====================================================
 
         [HttpGet]
         public async Task<IActionResult> GetDanhSach(
@@ -116,9 +132,11 @@ namespace RestoRevenue.API.Controllers
             var danhSach = await query
                 .AsNoTracking()
                 .OrderByDescending(n =>
-                    n.ThongBao!.NgayTao)
+                    n.ThongBao!.NgayTao
+                )
                 .ThenByDescending(n =>
-                    n.MaThongBao)
+                    n.MaThongBao
+                )
                 .Skip((trang - 1) * soLuong)
                 .Take(soLuong)
                 .Select(n => new
@@ -130,7 +148,8 @@ namespace RestoRevenue.API.Controllers
                     TenChiNhanh = _context.ChiNhanhs
                         .Where(c =>
                             c.MaChiNhanh ==
-                            n.ThongBao.MaChiNhanh)
+                                n.ThongBao.MaChiNhanh
+                        )
                         .Select(c => c.TenChiNhanh)
                         .FirstOrDefault(),
 
@@ -155,40 +174,54 @@ namespace RestoRevenue.API.Controllers
             return Ok(new
             {
                 soChuaDoc,
+
                 tongSo,
+
                 trang,
+
                 soLuong,
 
                 danhSach = danhSach.Select(n => new
                 {
                     n.MaThongBao,
+
                     n.MaChiNhanh,
+
                     n.TenChiNhanh,
+
                     n.LoaiThongBao,
+
                     n.TieuDe,
+
                     n.NoiDung,
+
                     n.MucDo,
+
                     n.MaThamChieu,
 
                     NgayTao = DateTime.SpecifyKind(
                         n.NgayTao,
-                        DateTimeKind.Utc),
+                        DateTimeKind.Utc
+                    ),
 
                     n.DaDoc,
 
                     NgayDoc = n.NgayDoc.HasValue
+
                         ? DateTime.SpecifyKind(
                             n.NgayDoc.Value,
-                            DateTimeKind.Utc)
+                            DateTimeKind.Utc
+                        )
+
                         : (DateTime?)null
                 })
             });
         }
 
-        // ==========================================
+        // =====================================================
         // ĐẾM THÔNG BÁO CHƯA ĐỌC
         // GET: api/ThongBao/chua-doc
-        // ==========================================
+        // =====================================================
 
         [HttpGet("chua-doc")]
         public async Task<IActionResult> GetSoChuaDoc()
@@ -207,10 +240,10 @@ namespace RestoRevenue.API.Controllers
             });
         }
 
-        // ==========================================
+        // =====================================================
         // ĐÁNH DẤU MỘT THÔNG BÁO ĐÃ ĐỌC
-        // PATCH: api/ThongBao/1/da-doc
-        // ==========================================
+        // PATCH: api/ThongBao/{id}/da-doc
+        // =====================================================
 
         [HttpPatch("{id:int}/da-doc")]
         public async Task<IActionResult> DanhDauDaDoc(
@@ -221,11 +254,12 @@ namespace RestoRevenue.API.Controllers
             if (query == null)
                 return Forbid();
 
-            var nguoiNhan = await query
+            var thongBao = await query
                 .FirstOrDefaultAsync(n =>
-                    n.MaThongBao == id);
+                    n.MaThongBao == id
+                );
 
-            if (nguoiNhan == null)
+            if (thongBao == null)
             {
                 return NotFound(new
                 {
@@ -234,11 +268,11 @@ namespace RestoRevenue.API.Controllers
                 });
             }
 
-            if (!nguoiNhan.DaDoc)
+            if (!thongBao.DaDoc)
             {
-                nguoiNhan.DaDoc = true;
+                thongBao.DaDoc = true;
 
-                nguoiNhan.NgayDoc = DateTime.UtcNow;
+                thongBao.NgayDoc = DateTime.UtcNow;
 
                 await _context.SaveChangesAsync();
             }
@@ -246,14 +280,14 @@ namespace RestoRevenue.API.Controllers
             return Ok(new
             {
                 message =
-                    "Đã đánh dấu thông báo."
+                    "Đã đánh dấu thông báo là đã đọc."
             });
         }
 
-        // ==========================================
-        // ĐỌC TẤT CẢ THÔNG BÁO
+        // =====================================================
+        // ĐÁNH DẤU TẤT CẢ ĐÃ ĐỌC
         // PATCH: api/ThongBao/doc-tat-ca
-        // ==========================================
+        // =====================================================
 
         [HttpPatch("doc-tat-ca")]
         public async Task<IActionResult> DocTatCa()
@@ -271,15 +305,17 @@ namespace RestoRevenue.API.Controllers
                     setters
                         .SetProperty(
                             n => n.DaDoc,
-                            true)
+                            true
+                        )
                         .SetProperty(
                             n => n.NgayDoc,
-                            (DateTime?)now));
+                            (DateTime?)now
+                        )
+                );
 
             return Ok(new
             {
-                message =
-                    "Đã đọc tất cả thông báo.",
+                message = "Đã đọc tất cả thông báo.",
 
                 soLuong
             });

@@ -25,6 +25,9 @@ namespace RestoRevenue.API.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal TongDoanhThu { get; set; } = 0;
 
+        [MaxLength(500)]
+        public string? GhiChuChenhLech { get; set; }
+
         [Required]
         [MaxLength(30)]
         public string TrangThai { get; set; } = "DangMo";

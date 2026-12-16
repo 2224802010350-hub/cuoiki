@@ -1,0 +1,80 @@
+.kg-entry {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  margin: 16px 0 22px;
+  padding: 18px 22px;
+  border-radius: 17px;
+  text-decoration: none;
+  color: #fff;
+  background: linear-gradient(120deg, #193d30, #2a563f);
+  box-shadow: 0 9px 24px #193d3019;
+  transition: background .2s, box-shadow .2s;
+}
+
+.kg-entry:hover {
+  background: #244d3c;
+  color: #fff;
+  box-shadow: 0 12px 27px #193d3029;
+}
+
+.kg-entry:focus-visible {
+  outline: 3px solid #d6b879;
+  outline-offset: 3px;
+}
+
+.kg-entry-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: #e0c58c;
+  color: #193d30;
+}
+
+.kg-entry-icon svg {
+  width: 27px;
+  height: 27px;
+}
+
+.kg-entry-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.kg-entry-text strong {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.kg-entry-text small {
+  color: #dbe8dc;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: normal;
+}
+
+.kg-entry-arrow {
+  color: #e0c58c;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .kg-entry {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .kg-entry-text strong {
+    font-size: 14px;
+  }
+}

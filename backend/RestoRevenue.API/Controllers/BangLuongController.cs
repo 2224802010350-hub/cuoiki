@@ -280,6 +280,53 @@ namespace RestoRevenue.API.Controllers
                 .ThenByDescending(x => x.MaXacNhan)
                 .ToListAsync());
         }
+// =====================================================
+// DANH SÁCH CHẤM CÔNG CHƯA XÁC NHẬN
+// =====================================================
+
+[Authorize(Roles = "ChuQuan")]
+[HttpGet("cham-cong-chua-xac-nhan")]
+public async Task<IActionResult> GetChamCongChuaXacNhan(
+    [FromQuery] int maNhanVien,
+    [FromQuery] int thang,
+    [FromQuery] int nam)
+{
+    if (!(await LayTaiKhoan()).HasValue)
+        return Forbid();
+
+    if (maNhanVien <= 0 ||
+        !BangLuongService.KyHopLe(thang, nam))
+    {
+        return BadRequest(new
+        {
+            message = "Nhân viên hoặc kỳ lương không hợp lệ."
+        });
+    }
+
+    var exists = await _context.NhanViens
+        .AsNoTracking()
+        .AnyAsync(n =>
+            n.MaNhanVien == maNhanVien &&
+            n.TaiKhoan != null &&
+            n.TaiKhoan.VaiTro != "ChuQuan");
+
+    if (!exists)
+    {
+        return NotFound(new
+        {
+            message = "Không tìm thấy nhân viên."
+        });
+    }
+
+    var danhSach =
+        await _service.LayChamCongChuaXacNhan(
+            maNhanVien,
+            thang,
+            nam
+        );
+
+    return Ok(danhSach);
+}
 
         // =====================================================
         // 5. TẠO ĐỀ XUẤT GIỜ CÔNG
@@ -428,7 +475,8 @@ namespace RestoRevenue.API.Controllers
         [HttpPatch("gio-cong/{id:int}/duyet")]
         public async Task<IActionResult> DuyetGioCong(
             int id,
-            [FromBody] DuyetGioCongDTO dto)
+            [FromBody] DuyetGioCongDTO dto,
+            [FromServices] RestoRevenue.API.Services.ThongBaoCaNhanService thongBaoCaNhan)
         {
             var account = await LayTaiKhoan();
 
@@ -525,7 +573,19 @@ namespace RestoRevenue.API.Controllers
             if (affected == 0)
                 return Conflict();
 
+            var nguoiNhanKetQua =
+                await thongBaoCaNhan.LuuKetQuaGioCongAsync(
+                    id,
+                    ca.MaNhanVien,
+                    ca.MaChiNhanh,
+                    status
+                );
+
             await transaction.CommitAsync();
+
+            await thongBaoCaNhan.PhatAsync(
+                nguoiNhanKetQua
+            );
 
             return Ok(new
             {

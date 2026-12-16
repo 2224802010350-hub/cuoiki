@@ -280,8 +280,18 @@ namespace RestoRevenue.API.Controllers
                 TienCuoiCa =
                     caLam.TienCuoiCa,
 
+                GhiChuChenhLech = caLam.GhiChuChenhLech,
+
                 TongDoanhThu =
                     tongDoanhThuHienTai,
+
+                DoanhThuTienMat = await _context.HoaDons.Where(h => h.MaCa == caLam.MaCa && h.TrangThai == "DaThanhToan" && h.PhuongThucThanhToan == "TienMat").SumAsync(h => (decimal?)h.TongTien) ?? 0,
+
+                DoanhThuChuyenKhoan = await _context.HoaDons.Where(h => h.MaCa == caLam.MaCa && h.TrangThai == "DaThanhToan" && h.PhuongThucThanhToan == "ChuyenKhoan").SumAsync(h => (decimal?)h.TongTien) ?? 0,
+
+                DoanhThuVnPay = await _context.HoaDons.Where(h => h.MaCa == caLam.MaCa && h.TrangThai == "DaThanhToan" && h.PhuongThucThanhToan == "VnPay").SumAsync(h => (decimal?)h.TongTien) ?? 0,
+
+                SoGiaoDichVnPayChoXuLy = await _context.GiaoDichVnPays.CountAsync(g => g.MaCa == caLam.MaCa && (g.TrangThai == "ChoThanhToan" || g.TrangThai == "CanDoiSoat")),
 
                 TrangThai =
                     caLam.TrangThai
@@ -350,6 +360,8 @@ namespace RestoRevenue.API.Controllers
                             TienCuoiCa =
                                 ca.TienCuoiCa,
 
+                            GhiChuChenhLech = ca.GhiChuChenhLech,
+
                             TongDoanhThu =
                                 ca.TrangThai == "DangMo"
                                     ? (_context.HoaDons
@@ -361,6 +373,14 @@ namespace RestoRevenue.API.Controllers
                                             (decimal?)h.TongTien
                                         ) ?? 0)
                                     : ca.TongDoanhThu,
+
+                            DoanhThuTienMat = _context.HoaDons.Where(h => h.MaCa == ca.MaCa && h.TrangThai == "DaThanhToan" && h.PhuongThucThanhToan == "TienMat").Sum(h => (decimal?)h.TongTien) ?? 0,
+
+                            DoanhThuChuyenKhoan = _context.HoaDons.Where(h => h.MaCa == ca.MaCa && h.TrangThai == "DaThanhToan" && h.PhuongThucThanhToan == "ChuyenKhoan").Sum(h => (decimal?)h.TongTien) ?? 0,
+
+                            DoanhThuVnPay = _context.HoaDons.Where(h => h.MaCa == ca.MaCa && h.TrangThai == "DaThanhToan" && h.PhuongThucThanhToan == "VnPay").Sum(h => (decimal?)h.TongTien) ?? 0,
+
+                            SoGiaoDichVnPayChoXuLy = _context.GiaoDichVnPays.Count(g => g.MaCa == ca.MaCa && (g.TrangThai == "ChoThanhToan" || g.TrangThai == "CanDoiSoat")),
 
                             TrangThai =
                                 ca.TrangThai
@@ -402,12 +422,12 @@ namespace RestoRevenue.API.Controllers
                 });
             }
 
-            if (dto.TienCuoiCa < 0)
+            if (dto.TienCuoiCa < 0 || decimal.Round(dto.TienCuoiCa, 2) != dto.TienCuoiCa || dto.TienCuoiCa > 9999999999999999.99m)
             {
                 return BadRequest(new
                 {
                     message =
-                        "Tiền cuối ca không được âm."
+                        "Tiền cuối ca phải không âm, có tối đa 2 chữ số thập phân và nằm trong giới hạn lưu trữ."
                 });
             }
 
@@ -429,6 +449,24 @@ namespace RestoRevenue.API.Controllers
                 {
                     message =
                         "Bạn không có ca nào đang mở."
+                });
+            }
+
+            // Chặn đóng ca nếu VNPAY chưa có kết quả cuối cùng.
+            var soGiaoDichVnPayChuaXuLy =
+                await _context.GiaoDichVnPays
+                    .CountAsync(g =>
+                        g.MaCa == caDangMo.MaCa &&
+                        (g.TrangThai == "ChoThanhToan" ||
+                         g.TrangThai == "CanDoiSoat")
+                    );
+
+            if (soGiaoDichVnPayChuaXuLy > 0)
+            {
+                return Conflict(new
+                {
+                    message = "Ca còn giao dịch VNPAY đang chờ hoặc cần đối soát. Vui lòng xử lý trước khi đóng ca.",
+                    soGiaoDichVnPayChuaXuLy
                 });
             }
 
@@ -513,6 +551,31 @@ namespace RestoRevenue.API.Controllers
                         (decimal?)h.TongTien
                     ) ?? 0;
 
+            // Doanh thu VNPAY (không tính vào tiền mặt).
+            var doanhThuVnPay =
+                await _context.HoaDons
+                    .Where(h =>
+                        h.MaCa == caDangMo.MaCa &&
+                        h.TrangThai == "DaThanhToan" &&
+                        h.PhuongThucThanhToan == "VnPay"
+                    )
+                    .SumAsync(h => (decimal?)h.TongTien) ?? 0;
+
+            // Đối soát lại trên máy chủ trong cùng giao dịch.
+            var tienMatDuKien = caDangMo.TienDauCa + doanhThuTienMat;
+            var chenhLechTienMat = dto.TienCuoiCa - tienMatDuKien;
+            var ghiChu = dto.GhiChuChenhLech?.Trim();
+
+            if (chenhLechTienMat != 0 && string.IsNullOrWhiteSpace(ghiChu))
+            {
+                return BadRequest(new
+                {
+                    message = "Tiền mặt cuối ca có chênh lệch. Vui lòng nhập lý do trước khi đóng ca.",
+                    tienMatDuKien,
+                    chenhLechTienMat
+                });
+            }
+
             // ======================================
             // ĐÓNG CA
             // ======================================
@@ -522,6 +585,8 @@ namespace RestoRevenue.API.Controllers
 
             caDangMo.TienCuoiCa =
                 dto.TienCuoiCa;
+
+            caDangMo.GhiChuChenhLech = chenhLechTienMat != 0 ? ghiChu : null;
 
             caDangMo.ThoiGianDong =
                 DateTime.Now;
@@ -566,6 +631,14 @@ namespace RestoRevenue.API.Controllers
 
                 doanhThuChuyenKhoan =
                     doanhThuChuyenKhoan,
+
+                doanhThuVnPay =
+                    doanhThuVnPay,
+
+                tienMatDuKien,
+                chenhLechTienMat,
+                ghiChuChenhLech = caDangMo.GhiChuChenhLech,
+                soGiaoDichVnPayChoXuLy = 0,
 
                 thoiGianMo =
                     caDangMo.ThoiGianMo,

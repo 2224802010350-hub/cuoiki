@@ -1,149 +1,363 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import api from "../services/api";
+
 import "./AIPage.css";
+import "./AIVanHanhPage.css";
 
-// ==================== TYPES ====================
+// ============================================
+// TYPES
+// ============================================
 
-type ChiNhanh = {
+type Branch = {
   maChiNhanh: number;
   tenChiNhanh: string;
   trangThai: boolean;
 };
 
-type DataPoint = {
+type Summary = {
+  doanhThuHomNay: number;
+  soHoaDonHomNay: number;
+  hoaDonTrungBinh: number | null;
+
+  soNgaySoSanh: number;
+
+  doanhThuThamChieu: number | null;
+  soHoaDonThamChieu: number | null;
+  hoaDonTrungBinhThamChieu: number | null;
+
+  chenhLechDoanhThu: number | null;
+  chenhLechHoaDon: number | null;
+  chenhLechGiaTriHoaDon: number | null;
+
+  uocTinhCuoiNgay: number | null;
+  uocTinhThap: number | null;
+  uocTinhCao: number | null;
+
+  doanhThu7Ngay: number | null;
+  doanhThu7NgayTruoc: number | null;
+  tangTruong7Ngay: number | null;
+
+  gioCaoDiem: number | null;
+  tuNgayCoDuLieu: string | null;
+};
+
+type Hour = {
+  gio: number;
+  doanhThu: number | null;
+  soHoaDon: number | null;
+  trungBinh: number | null;
+};
+
+type Day = {
+  ngay: string;
+  doanhThu: number | null;
+  soHoaDon: number | null;
+};
+
+type BranchReport = Branch & {
+  tongQuan: Summary;
+};
+
+type Operation = {
+  ngay: string;
+  capNhatLuc: string;
+  maChiNhanh: number | null;
+
+  tongQuan: Summary;
+
+  theoGio: Hour[];
+
+  lichSu14Ngay: Day[];
+
+  chiNhanhs: BranchReport[];
+};
+
+type Point = {
   ngay: string;
   giaTri: number;
 };
 
-type Metrics = {
+type Metric = {
   mae: number;
   rmse: number;
   wape: number | null;
   soNgayKiemThu: number;
 };
 
-type TheoThu = {
-  thu: number;
-  doanhThuTrungBinh: number;
-  soNgay: number;
-};
-
-type SoSanhMoHinh = Metrics & {
+type Model = Metric & {
   maMoHinh: string;
   tenMoHinh: string;
   totNhat: boolean;
 };
 
-type KetQua = {
+type Forecast = {
   duDuLieu: boolean;
   message?: string;
+
   moHinh?: string;
-  maMoHinh?: string;
-  soSanhMoHinh?: SoSanhMoHinh[];
-  soNgayHuanLuyen?: number;
-  tuDongChonMoHinh?: boolean;
+
   soNgayLichSu: number;
   soNgayCoDoanhThu: number;
+
   soNgayDuBao?: number;
   tongDoanhThuDuBao?: number;
   doanhThuTrungBinhDuBao?: number;
-  doanhThu7Ngay?: number;
-  doanhThu7NgayTruoc?: number;
-  tangTruong?: number | null;
-  ngayCaoNhat?: DataPoint;
-  danhGia?: Metrics | null;
-  theoThu?: TheoThu[];
-  lichSu?: DataPoint[];
-  duBao?: DataPoint[];
+
+  ngayCaoNhat?: Point;
+
+  danhGia?: Metric | null;
+
+  soSanhMoHinh?: Model[];
+
+  lichSu?: Point[];
+
+  duBao?: Point[];
+
   khuyenNghi?: string[];
+
+  theoThu?: {
+    thu: number;
+    doanhThuTrungBinh: number;
+    soNgay: number;
+  }[];
 };
 
 type Tab =
-  | "tong-quan"
-  | "xu-huong"
-  | "mo-hinh"
-  | "ke-hoach";
+  | "overview"
+  | "data"
+  | "forecast";
+
+type Question =
+  | "revenue"
+  | "drivers"
+  | "peak"
+  | "estimate"
+  | "branch";
 
 type IconName =
   | "spark"
-  | "chart"
-  | "money"
-  | "calendar"
-  | "cpu"
-  | "target"
-  | "arrow"
-  | "warning"
-  | "check"
-  | "package"
-  | "report"
   | "refresh"
-  | "trend";
+  | "arrow"
+  | "chart"
+  | "clock"
+  | "target"
+  | "alert"
+  | "users"
+  | "wallet"
+  | "box"
+  | "check"
+  | "receipt"
+  | "building";
 
-// ==================== UTILITIES ====================
+// ============================================
+// ICONS
+// ============================================
 
-const tenThu = [
-  "Chủ nhật",
-  "Thứ hai",
-  "Thứ ba",
-  "Thứ tư",
-  "Thứ năm",
-  "Thứ sáu",
-  "Thứ bảy",
-];
+const iconPaths: Record<IconName, ReactNode> = {
+  spark: (
+    <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z M19 2v4M17 4h4" />
+  ),
 
-function tien(value?: number | null) {
-  if (value == null || !Number.isFinite(value)) return "—";
-  return Math.round(value).toLocaleString("vi-VN") + " đ";
+  refresh: (
+    <>
+      <path d="M20 7v5h-5M4 17v-5h5" />
+      <path d="M6 7a8 8 0 0 1 14 5M4 12a8 8 0 0 0 14 5" />
+    </>
+  ),
+
+  arrow: (
+    <path d="M5 12h14m-6-6 6 6-6 6" />
+  ),
+
+  chart: (
+    <path d="M3 3v18h18M7 15l5-5 4 3 5-7" />
+  ),
+
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+
+  alert: (
+    <path d="M12 3 2 20h20L12 3ZM12 9v4m0 4h.01" />
+  ),
+
+  users: (
+    <>
+      <circle cx="9" cy="7" r="4" />
+      <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3a4 4 0 0 1 0 8m3 4a4 4 0 0 1 3 4v2" />
+    </>
+  ),
+
+  wallet: (
+    <>
+      <rect
+        x="3"
+        y="5"
+        width="18"
+        height="14"
+        rx="3"
+      />
+
+      <path d="M16 11h5m-5 2h.01" />
+    </>
+  ),
+
+  box: (
+    <path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10M7 4l10 6" />
+  ),
+
+  check: (
+    <path d="m5 12 4 4L19 6" />
+  ),
+
+  receipt: (
+    <path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Zm3 5h8m-8 4h8m-8 4h4" />
+  ),
+
+  building: (
+    <>
+      <rect
+        x="5"
+        y="3"
+        width="14"
+        height="18"
+        rx="2"
+      />
+
+      <path d="M9 7h1m4 0h1M9 11h1m4 0h1m-6 4h1m4 0h1" />
+    </>
+  ),
+};
+
+function Icon({
+  name,
+}: {
+  name: IconName;
+}) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
 }
 
-function phanTram(value?: number | null) {
-  if (value == null || !Number.isFinite(value)) {
-    return "Chưa xác định";
+// ============================================
+// FORMAT DATA
+// ============================================
+
+function vnd(value?: number | null) {
+  if (
+    value == null ||
+    !Number.isFinite(value)
+  ) {
+    return "—";
   }
-  return value.toFixed(2) + "%";
+
+  return (
+    Math.round(value)
+      .toLocaleString("vi-VN") + " đ"
+  );
 }
 
-function tangTruong(value?: number | null) {
-  if (value == null) return "Chưa xác định";
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+function num(value?: number | null) {
+  if (
+    value == null ||
+    !Number.isFinite(value)
+  ) {
+    return "—";
+  }
+
+  return value.toLocaleString(
+    "vi-VN",
+    {
+      maximumFractionDigits: 1,
+    }
+  );
 }
 
-function ngay(value?: string) {
+function pct(value?: number | null) {
+  if (
+    value == null ||
+    !Number.isFinite(value)
+  ) {
+    return "Chưa đủ cơ sở";
+  }
+
+  return (
+    (value > 0 ? "+" : "") +
+    num(value) +
+    "%"
+  );
+}
+
+function dateVN(value?: string | null) {
+  if (!value) return "—";
+
   return value
-    ? value.slice(0, 10).split("-").reverse().join("/")
-    : "—";
+    .slice(0, 10)
+    .split("-")
+    .reverse()
+    .join("/");
 }
 
-function thuTrongTuan(value: string) {
-  const date = new Date(value.slice(0, 10) + "T12:00:00");
-  return tenThu[date.getDay()] || "—";
+function hourVN(value: number) {
+  return (
+    String(value).padStart(2, "0") +
+    ":00"
+  );
 }
 
-function tienRutGon(value: number) {
-  if (Math.abs(value) >= 1e9) {
-    return (value / 1e9).toLocaleString("vi-VN", {
-      maximumFractionDigits: 1,
-    }) + " tỷ";
-  }
+function compact(value?: number | null) {
+  if (
+    value == null ||
+    !Number.isFinite(value)
+  ) return "—";
 
-  if (Math.abs(value) >= 1e6) {
-    return (value / 1e6).toLocaleString("vi-VN", {
-      maximumFractionDigits: 1,
-    }) + " tr";
-  }
+  if (Math.abs(value) >= 1e9)
+    return num(value / 1e9) + " tỷ";
 
-  if (Math.abs(value) >= 1000) {
-    return Math.round(value / 1000) + "k";
-  }
+  if (Math.abs(value) >= 1e6)
+    return num(value / 1e6) + " tr";
 
-  return Math.round(value).toString();
+  if (Math.abs(value) >= 1000)
+    return num(value / 1000) + " nghìn";
+
+  return num(value);
 }
 
-function layLoi(error: unknown): string {
+function errorText(error: unknown) {
   if (axios.isAxiosError(error)) {
-    if (typeof error.response?.data?.message === "string") {
+    if (
+      typeof error.response?.data?.message === "string"
+    ) {
       return error.response.data.message;
     }
 
@@ -152,1874 +366,2489 @@ function layLoi(error: unknown): string {
     }
 
     if (error.response?.status === 403) {
-      return "Bạn không có quyền thực hiện dự báo.";
+      return "Chỉ chủ quán có quyền xem phân tích.";
+    }
+
+    if (error.response?.status === 404) {
+      return "Không tìm thấy API. Kiểm tra AIVanHanhController.cs.";
     }
 
     return error.response
-      ? `Lỗi API: ${error.response.status}`
-      : "Không thể kết nối Backend.";
+      ? "API trả về lỗi " +
+          error.response.status
+      : "Không kết nối được Backend.";
   }
 
-  return error instanceof Error
-    ? error.message
-    : "Không thể thực hiện dự báo.";
+  return "Không tải được dữ liệu.";
 }
 
-function moTaMoHinh(ma?: string) {
-  switch (ma) {
-    case "Naive":
-      return "Sử dụng doanh thu ngày gần nhất làm giá trị dự báo.";
+// ============================================
+// COMPONENT THỐNG KÊ
+// ============================================
 
-    case "MovingAverage":
-      return "Sử dụng trung bình doanh thu 7 ngày gần nhất.";
-
-    case "SeasonalNaive":
-      return "Dự báo theo doanh thu cùng thứ của tuần trước.";
-
-    case "Hybrid":
-      return "Kết hợp trung bình trượt có trọng số, xu hướng giảm dần và mùa vụ theo tuần.";
-
-    default:
-      return "Mô hình dự báo chuỗi thời gian.";
-  }
-}
-
-// ==================== ICON SVG ====================
-
-function Icon({
-  name,
-  size = 22,
+function Change({
+  value,
 }: {
-  name: IconName;
-  size?: number;
+  value?: number | null;
 }) {
-  const paths: Record<IconName, ReactNode> = {
-    spark: (
-      <path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2Z" />
-    ),
-
-    chart: (
-      <path d="M3 3v18h18M7 16l5-6 4 3 5-8M16 5h5v5" />
-    ),
-
-    money: (
-      <>
-        <rect x="2" y="5" width="20" height="14" rx="2" />
-        <circle cx="12" cy="12" r="3" />
-        <path d="M6 9h.01M18 15h.01" />
-      </>
-    ),
-
-    calendar: (
-      <>
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3" />
-      </>
-    ),
-
-    cpu: (
-      <>
-        <rect x="6" y="6" width="12" height="12" rx="2" />
-        <rect x="9" y="9" width="6" height="6" rx="1" />
-        <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
-      </>
-    ),
-
-    target: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="5" />
-        <circle cx="12" cy="12" r="1" />
-      </>
-    ),
-
-    arrow: <path d="M20 12H4m6-6-6 6 6 6" />,
-
-    warning: <path d="m12 3 10 18H2ZM12 9v5M12 17h.01" />,
-
-    check: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="m8 12 3 3 5-6" />
-      </>
-    ),
-
-    package: (
-      <path d="m12 3 9 5v9l-9 5-9-5V8ZM3 8l9 5 9-5M12 13v9" />
-    ),
-
-    report: (
-      <>
-        <rect x="5" y="4" width="14" height="17" rx="2" />
-        <path d="M9 4V2h6v2M8 10h8M8 14h8M8 18h5" />
-      </>
-    ),
-
-    refresh: <path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6" />,
-
-    trend: <path d="m3 17 6-6 4 4 8-10M15 5h6v6" />,
-  };
-
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <span
+      className={
+        "aiv-change " +
+        (
+          value == null || value === 0
+            ? "neutral"
+            : value > 0
+              ? "positive"
+              : "negative"
+        )
+      }
     >
-      {paths[name]}
-    </svg>
+      {pct(value)}
+    </span>
   );
 }
 
-// ==================== COMPONENTS ====================
-
 function Stat({
-  label,
+  title,
   value,
-  note,
-  icon = "chart",
-  color = "green",
+  caption,
+  icon,
+  change,
 }: {
-  label: string;
-  value: string | number;
-  note?: string;
-  icon?: IconName;
-  color?: "green" | "gold" | "red" | "blue";
+  title: string;
+  value: string;
+  caption: string;
+  icon: IconName;
+  change?: number | null;
 }) {
   return (
-    <article className={`oai-stat ${color}`}>
-      <div className="oai-stat-icon">
-        <Icon name={icon} size={24} />
+    <article className="aiv-stat">
+
+      <div className="aiv-stat-top">
+        <span>{title}</span>
+
+        <span className="aiv-icon soft">
+          <Icon name={icon} />
+        </span>
       </div>
 
-      <div className="oai-stat-content">
-        <span>{label}</span>
-        <strong>{value}</strong>
-        {note && <small>{note}</small>}
+      <strong>{value}</strong>
+
+      <div className="aiv-stat-foot">
+
+        {change !== undefined && (
+          <Change value={change} />
+        )}
+
+        <small>{caption}</small>
       </div>
+
     </article>
   );
 }
 
-function Panel({
-  title,
-  subtitle,
-  action,
+function Empty({
   children,
 }: {
-  title: string;
-  subtitle?: string;
-  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="oai-panel">
-      <div className="oai-panel-heading">
-        <div className="oai-section-title">
-          <h2>{title}</h2>
-          {subtitle && <p>{subtitle}</p>}
-        </div>
-        {action}
-      </div>
+    <div className="aiv-empty">
       {children}
+    </div>
+  );
+}
+
+// ============================================
+// BIỂU ĐỒ DOANH THU THEO GIỜ
+// ============================================
+
+function HourChart({
+  hours,
+  update,
+}: {
+  hours: Hour[];
+  update: string;
+}) {
+  const max = Math.max(
+    0,
+    ...hours.flatMap(h => [
+      h.doanhThu ?? 0,
+      h.trungBinh ?? 0,
+    ])
+  );
+
+  return (
+    <section
+      className="aiv-panel"
+      id="aiv-hours"
+    >
+
+      <div className="aiv-panel-head">
+        <div>
+          <h2>Nhịp doanh thu theo giờ</h2>
+
+          <p>
+            Doanh thu hôm nay và trung bình
+            các ngày cùng thứ.
+          </p>
+        </div>
+
+        <span className="aiv-tag">
+          <Icon name="clock" />
+
+          {update.slice(11, 16)}
+        </span>
+      </div>
+
+      <div className="aiv-legend">
+
+        <span>
+          <i />
+          Hôm nay
+        </span>
+
+        <span>
+          <i className="reference" />
+          Trung bình cùng thứ
+        </span>
+
+      </div>
+
+      <div className="aiv-chart-scroll">
+
+        <div className="aiv-chart">
+
+          <div className="aiv-axis">
+            <span>{compact(max)}</span>
+            <span>{compact(max / 2)}</span>
+            <span>0</span>
+          </div>
+
+          <div className="aiv-plot">
+
+            {hours.map(h => (
+              <div
+                key={h.gio}
+                className="aiv-hour"
+                title={
+                  hourVN(h.gio) +
+                  " | Hôm nay: " +
+                  vnd(h.doanhThu) +
+                  " | Tham chiếu: " +
+                  vnd(h.trungBinh)
+                }
+              >
+
+                <div className="aiv-bars">
+
+                  <div
+                    className="aiv-bar actual"
+                    style={{
+                      height:
+                        (
+                          max > 0
+
+                            ? Math.max(
+                                0,
+                                h.doanhThu ?? 0
+                              ) / max * 100
+
+                            : 0
+                        ) + "%",
+                    }}
+                  />
+
+                  <div
+                    className="aiv-bar reference"
+                    style={{
+                      height:
+                        (
+                          max > 0
+
+                            ? Math.max(
+                                0,
+                                h.trungBinh ?? 0
+                              ) / max * 100
+
+                            : 0
+                        ) + "%",
+                    }}
+                  />
+
+                </div>
+
+                <small>
+                  {h.gio % 2 === 0
+                    ? String(h.gio)
+                        .padStart(2, "0")
+                    : ""}
+                </small>
+
+              </div>
+            ))}
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <p className="aiv-note">
+        Giờ hiện tại chưa kết thúc.
+        Các giờ tương lai chưa có doanh thu thực tế.
+      </p>
+
+      <details className="aiv-details">
+
+        <summary>
+          Xem số liệu từng giờ
+        </summary>
+
+        <div className="aiv-table-scroll">
+
+          <table className="aiv-table">
+
+            <thead>
+              <tr>
+                <th>Khung giờ</th>
+                <th>Hôm nay</th>
+                <th>Hóa đơn</th>
+                <th>Trung bình</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              {hours.map(h => (
+                <tr key={h.gio}>
+
+                  <td>
+                    {hourVN(h.gio)}
+                  </td>
+
+                  <td>
+                    {vnd(h.doanhThu)}
+                  </td>
+
+                  <td>
+                    {num(h.soHoaDon)}
+                  </td>
+
+                  <td>
+                    {vnd(h.trungBinh)}
+                  </td>
+
+                </tr>
+              ))}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </details>
+
     </section>
   );
 }
 
-function Progress({
-  value,
-  max,
-  gold = false,
-  muted = false,
+// ============================================
+// BIỂU ĐỒ DOANH THU THEO NGÀY
+// ============================================
+
+function DayChart({
+  days,
 }: {
-  value: number;
-  max: number;
-  gold?: boolean;
-  muted?: boolean;
+  days: Point[];
 }) {
-  const percent = Math.max(
-    0,
-    Math.min(100, max > 0 ? value / max * 100 : 0)
+  const max = Math.max(
+    1,
+    ...days.map(d =>
+      Math.max(0, d.giaTri))
   );
 
   return (
-    <div className="oai-progress">
-      <span
-        className={gold ? "gold" : muted ? "muted" : ""}
-        style={{ width: `${percent}%` }}
-      />
+    <div className="aiv-day-chart">
+
+      {days.map(d => (
+        <div
+          className="aiv-day"
+          key={d.ngay}
+        >
+
+          <div>
+            <span>
+              {dateVN(d.ngay)}
+            </span>
+
+            <strong>
+              {vnd(d.giaTri)}
+            </strong>
+          </div>
+
+          <div className="aiv-track">
+
+            <i
+              style={{
+                width:
+                  Math.max(0, d.giaTri) /
+                  max *
+                  100 +
+                  "%",
+              }}
+            />
+
+          </div>
+
+        </div>
+      ))}
+
     </div>
   );
 }
 
-// ==================== FORECAST CHART ====================
+// ============================================
+// NHẬN ĐỊNH THÔNG MINH
+// ============================================
 
-function ForecastChart({
-  history,
-  forecast,
-}: {
-  history: DataPoint[];
-  forecast: DataPoint[];
-}) {
-  const [historyDays, setHistoryDays] = useState(30);
-  const [hover, setHover] = useState<number | null>(null);
+function assessment(s: Summary) {
+  const value = s.chenhLechDoanhThu;
 
-  const actual = [...history]
-    .sort((a, b) => a.ngay.localeCompare(b.ngay))
-    .slice(-historyDays);
+  if (value == null) {
+    return {
+      label:
+        "Đang xây dựng dữ liệu so sánh",
 
-  const future = [...forecast].sort(
-    (a, b) => a.ngay.localeCompare(b.ngay)
-  );
+      body:
+        "Cần ít nhất 4 ngày cùng thứ đã kết thúc, " +
+        "trong đó tối thiểu 3 ngày có hóa đơn, " +
+        "và doanh thu tham chiếu lớn hơn 0.",
+    };
+  }
 
-  const data = [...actual, ...future];
+  const body =
+    "Doanh thu tham chiếu tại cùng thời điểm là " +
+    vnd(s.doanhThuThamChieu) +
+    ", được tính từ " +
+    s.soNgaySoSanh +
+    " ngày cùng thứ.";
 
-  useEffect(() => {
-    setHover(null);
-  }, [historyDays, history, forecast]);
+  if (value <= -15) {
+    return {
+      label:
+        "Doanh thu thấp hơn tiến độ thường ngày",
 
-  if (!actual.length || !future.length) {
+      body,
+    };
+  }
+
+  if (value >= 15) {
+    return {
+      label:
+        "Doanh thu cao hơn tiến độ thường ngày",
+
+      body,
+    };
+  }
+
+  return {
+    label:
+      "Doanh thu gần mức thông thường",
+
+    body,
+  };
+}
+
+// ============================================
+// PHÂN TÍCH YẾU TỐ DOANH THU
+// ============================================
+
+function driverText(s: Summary) {
+  if (
+    s.chenhLechHoaDon == null ||
+
+    s.chenhLechGiaTriHoaDon == null
+  ) {
     return (
-      <div className="oai-empty">
-        Chưa có đủ dữ liệu biểu đồ.
-      </div>
+      "Chưa đủ số liệu cùng giờ để so sánh " +
+      "cả số hóa đơn và giá trị bình quân."
     );
   }
 
-  const W = 1100;
-  const H = 360;
-  const L = 80;
-  const R = 35;
-  const T = 42;
-  const B = 45;
+  const count = s.chenhLechHoaDon;
 
-  const cw = W - L - R;
-  const ch = H - T - B;
+  const avg = s.chenhLechGiaTriHoaDon;
 
-  const max = Math.max(
-    1,
-    ...data.map(d => d.giaTri)
-  ) * 1.15;
+  let result =
+    "Số hóa đơn " +
+    pct(count) +
 
-  const dx = cw / Math.max(1, data.length - 1);
+    ", giá trị hóa đơn bình quân " +
+    pct(avg) +
 
-  const x = (i: number) => L + i * dx;
+    " so với cùng thời điểm.";
 
-  const y = (value: number) =>
-    T + ch * (1 - value / max);
+  if (count < -5 && avg >= -5) {
+    result +=
+      " Số hóa đơn thấp hơn là một yếu tố cần kiểm tra.";
+  }
 
-  const actualLine = actual.map(
-    (d, i) => `${x(i)},${y(d.giaTri)}`
-  ).join(" ");
+  else if (avg < -5 && count >= -5) {
+    result +=
+      " Giá trị mỗi hóa đơn thấp hơn là một yếu tố cần kiểm tra.";
+  }
 
-  const forecastLine = [
-    `${x(actual.length - 1)},${y(actual[actual.length - 1].giaTri)}`,
+  else if (count < -5 && avg < -5) {
+    result +=
+      " Cả hai chỉ số đều thấp hơn mức tham chiếu.";
+  }
 
-    ...future.map(
-      (d, i) => `${x(actual.length + i)},${y(d.giaTri)}`
-    ),
-  ].join(" ");
-
-  const area = [
-    `${x(0)},${T + ch}`,
-    actualLine,
-    `${x(actual.length - 1)},${T + ch}`,
-  ].join(" ");
-
-  const boundary = (
-    x(actual.length - 1) + x(actual.length)
-  ) / 2;
-
-  const labelStep = Math.max(
-    1,
-    Math.ceil(data.length / 10)
-  );
-
-  const selected =
-    hover !== null ? data[hover] : null;
+  else if (count > 5 && avg > 5) {
+    result +=
+      " Cả số hóa đơn và giá trị bình quân đều tăng.";
+  }
 
   return (
-    <div className="oai-chart-container">
-      <div className="oai-chart-toolbar">
-        <div className="oai-chart-legend">
-          <span>
-            <i className="actual" />
-            Doanh thu thực tế
-          </span>
-
-          <span>
-            <i className="forecast" />
-            Doanh thu dự báo
-          </span>
-        </div>
-
-        <div className="oai-segment">
-          {[14, 30, 60].map(n => (
-            <button
-              key={n}
-              className={historyDays === n ? "active" : ""}
-              onClick={() => setHistoryDays(n)}
-            >
-              {n} ngày
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="oai-chart-scroll">
-        <svg
-          className="oai-chart"
-          viewBox={`0 0 ${W} ${H}`}
-          role="img"
-          aria-label="Biểu đồ doanh thu lịch sử và dự báo"
-          onMouseLeave={() => setHover(null)}
-        >
-          <defs>
-            <linearGradient
-              id="oai-history-fill"
-              x1="0%"
-              y1="0%"
-              x2="0%"
-              y2="100%"
-            >
-              <stop
-                offset="0%"
-                stopColor="#579466"
-                stopOpacity=".25"
-              />
-              <stop
-                offset="100%"
-                stopColor="#579466"
-                stopOpacity=".02"
-              />
-            </linearGradient>
-          </defs>
-
-          {/* Vùng thời gian dự báo */}
-
-          <rect
-            x={boundary}
-            y={T}
-            width={W - R - boundary}
-            height={ch}
-            fill="#fcf4df"
-            rx="3"
-          />
-
-          <text
-            x={(boundary + W - R) / 2}
-            y={T - 14}
-            fill="#a17a31"
-            fontSize="11"
-            fontWeight="600"
-            textAnchor="middle"
-          >
-            GIAI ĐOẠN DỰ BÁO
-          </text>
-
-          {/* Trục doanh thu */}
-
-          {[0, 1, 2, 3, 4].map(i => {
-            const value = max * i / 4;
-            const yy = y(value);
-
-            return (
-              <g key={i}>
-                <line
-                  x1={L}
-                  x2={W - R}
-                  y1={yy}
-                  y2={yy}
-                  stroke="#dfe7dd"
-                  strokeDasharray="5 5"
-                />
-
-                <text
-                  x={L - 12}
-                  y={yy + 4}
-                  textAnchor="end"
-                  fontSize="12"
-                  fill="#758479"
-                >
-                  {tienRutGon(value)}
-                </text>
-              </g>
-            );
-          })}
-
-          <line
-            x1={boundary}
-            x2={boundary}
-            y1={T}
-            y2={T + ch}
-            stroke="#c4a35d"
-            strokeDasharray="5 5"
-          />
-
-          <polygon
-            points={area}
-            fill="url(#oai-history-fill)"
-          />
-
-          <polyline
-            points={actualLine}
-            stroke="#23744e"
-            strokeWidth="2.8"
-            fill="none"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
-          <polyline
-            points={forecastLine}
-            stroke="#c18a25"
-            strokeWidth="3"
-            strokeDasharray="7 5"
-            fill="none"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
-          {data.map((d, i) => (
-            <g key={`${d.ngay}-${i}`}>
-              <circle
-                cx={x(i)}
-                cy={y(d.giaTri)}
-                r={hover === i ? 5 : 2.8}
-                fill="white"
-                stroke={
-                  i < actual.length
-                    ? "#23744e"
-                    : "#c18a25"
-                }
-                strokeWidth="1.7"
-              />
-
-              {i % labelStep === 0 && (
-                <text
-                  x={x(i)}
-                  y={H - 16}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fill="#758479"
-                >
-                  {ngay(d.ngay).slice(0, 5)}
-                </text>
-              )}
-
-              <rect
-                x={Math.max(L, x(i) - dx / 2)}
-                y={T}
-                width={
-                  Math.min(W - R, x(i) + dx / 2) -
-                  Math.max(L, x(i) - dx / 2)
-                }
-                height={ch}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-                onClick={() => setHover(i)}
-              >
-                <title>
-                  {ngay(d.ngay)}: {tien(d.giaTri)}
-                </title>
-              </rect>
-            </g>
-          ))}
-
-          {selected && hover !== null && (
-            <g pointerEvents="none">
-              <line
-                x1={x(hover)}
-                x2={x(hover)}
-                y1={T}
-                y2={T + ch}
-                stroke="#98732d"
-                strokeDasharray="4 4"
-              />
-
-              <circle
-                cx={x(hover)}
-                cy={y(selected.giaTri)}
-                r="6"
-                fill={
-                  hover < actual.length
-                    ? "#23744e"
-                    : "#d8a43d"
-                }
-                stroke="white"
-                strokeWidth="2"
-              />
-            </g>
-          )}
-        </svg>
-      </div>
-
-      <div className="oai-chart-footer">
-        <span>
-          Hiển thị {actual.length} ngày lịch sử và{" "}
-          {future.length} ngày dự báo
-        </span>
-
-        {selected && hover !== null ? (
-          <strong>
-            {hover < actual.length ? "Thực tế" : "Dự báo"}
-            {" · "}
-            {ngay(selected.ngay)}
-            {" · "}
-            {tien(selected.giaTri)}
-          </strong>
-        ) : (
-          <small>
-            Di chuột hoặc chạm vào biểu đồ để xem chi tiết.
-          </small>
-        )}
-      </div>
-    </div>
+    result +
+    " Đây là so sánh dữ liệu, không xác nhận nguyên nhân hoặc số khách."
   );
 }
 
-// ==================== MAIN PAGE ====================
+// ============================================
+// CÂU HỎI GỢI Ý
+// ============================================
 
-const tabs: {
-  value: Tab;
-  label: string;
-  icon: IconName;
+const questions: {
+  id: Question;
+  text: string;
 }[] = [
   {
-    value: "tong-quan",
-    label: "Tổng quan dự báo",
-    icon: "chart",
+    id: "revenue",
+    text: "Hôm nay kinh doanh thế nào?",
   },
   {
-    value: "xu-huong",
-    label: "Phân tích xu hướng",
-    icon: "trend",
+    id: "drivers",
+    text: "Doanh thu thay đổi từ đâu?",
   },
   {
-    value: "mo-hinh",
-    label: "Đánh giá mô hình",
-    icon: "cpu",
+    id: "peak",
+    text: "Khung giờ nào nên chuẩn bị?",
   },
   {
-    value: "ke-hoach",
-    label: "Kế hoạch kinh doanh",
-    icon: "report",
+    id: "estimate",
+    text: "Cuối ngày dự kiến đạt bao nhiêu?",
+  },
+  {
+    id: "branch",
+    text: "Chi nhánh nào cần chú ý?",
   },
 ];
 
+// ============================================
+// MAIN PAGE
+// ============================================
+
 export default function AIPage() {
+
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<Tab>("tong-quan");
+  const [tab, setTab] =
+    useState<Tab>("overview");
 
-  const [chiNhanhs, setChiNhanhs] =
-    useState<ChiNhanh[]>([]);
+  const [branches, setBranches] =
+    useState<Branch[]>([]);
 
-  const [maChiNhanh, setMaChiNhanh] = useState("all");
-  const [soNgay, setSoNgay] = useState("7");
-  const [lichSu, setLichSu] = useState("90");
+  const [branch, setBranch] =
+    useState("all");
 
-  const [ketQua, setKetQua] =
-    useState<KetQua | null>(null);
+  const [refresh, setRefresh] =
+    useState(0);
 
-  const [loading, setLoading] = useState(false);
-  const [khoiTao, setKhoiTao] = useState(true);
-  const [loi, setLoi] = useState("");
-  const [loiChiNhanh, setLoiChiNhanh] = useState("");
+  const [operation, setOperation] =
+    useState<Operation | null>(null);
 
-  const requestLock = useRef(false);
+  const [loading, setLoading] =
+    useState(true);
 
-  // ==================== TẢI CHI NHÁNH ====================
+  const [error, setError] =
+    useState("");
+
+  const [question, setQuestion] =
+    useState<Question>("revenue");
+
+  const [targets, setTargets] =
+    useState<Record<string, string>>({});
+
+  const [soNgay, setSoNgay] =
+    useState("7");
+
+  const [lichSu, setLichSu] =
+    useState("90");
+
+  const [forecast, setForecast] =
+    useState<Forecast | null>(null);
+
+  const [forecastKey, setForecastKey] =
+    useState("");
+
+  const [forecastError, setForecastError] =
+    useState("");
+
+  const [forecastLoading, setForecastLoading] =
+    useState(false);
+
+  const key = [
+    branch,
+    soNgay,
+    lichSu,
+    refresh,
+  ].join(":");
+
+  // ==========================================
+  // TẢI DANH SÁCH CHI NHÁNH
+  // ==========================================
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
 
-    async function init() {
-      try {
-        setKhoiTao(true);
-        setLoiChiNhanh("");
+    api.get<Branch[]>("/ChiNhanh", {
+      signal: controller.signal,
+    })
 
-        const res = await api.get<ChiNhanh[]>("/ChiNhanh");
-
-        if (active) setChiNhanhs(res.data);
-      } catch (error) {
-        if (active) setLoiChiNhanh(layLoi(error));
-      } finally {
-        if (active) setKhoiTao(false);
-      }
-    }
-
-    void init();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function taiLaiChiNhanh() {
-    if (khoiTao || loading) return;
-
-    try {
-      setKhoiTao(true);
-      setLoiChiNhanh("");
-
-      const res = await api.get<ChiNhanh[]>("/ChiNhanh");
-
-      setChiNhanhs(res.data);
-    } catch (error) {
-      setLoiChiNhanh(layLoi(error));
-    } finally {
-      setKhoiTao(false);
-    }
-  }
-
-  // ==================== CHẠY DỰ BÁO ====================
-
-  async function duBao() {
-    if (loading || khoiTao || requestLock.current) return;
-
-    requestLock.current = true;
-
-    try {
-      setLoading(true);
-      setLoi("");
-      setKetQua(null);
-      setTab("tong-quan");
-
-      const response = await api.get<KetQua>(
-        "/AI/du-bao-doanh-thu",
-        {
-          params: {
-            soNgay: Number(soNgay),
-            lichSu: Number(lichSu),
-
-            ...(maChiNhanh !== "all"
-              ? { maChiNhanh: Number(maChiNhanh) }
-              : {}),
-          },
+      .then(res => {
+        if (
+          !controller.signal.aborted &&
+          Array.isArray(res.data)
+        ) {
+          setBranches(res.data);
         }
-      );
+      })
 
-      setKetQua(response.data);
+      .catch(() => {
+        // Lấy danh sách dự phòng từ API vận hành.
+      });
 
-    } catch (error) {
-      setLoi(layLoi(error));
-    } finally {
-      setLoading(false);
-      requestLock.current = false;
+    return () => controller.abort();
+
+  }, [refresh]);
+
+  // ==========================================
+  // TẢI DỮ LIỆU AI VẬN HÀNH
+  // ==========================================
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+    setOperation(null);
+
+    api.get<Operation>("/AI/van-hanh", {
+      params:
+        branch === "all"
+
+          ? {}
+
+          : {
+              maChiNhanh: Number(branch),
+            },
+
+      signal: controller.signal,
+    })
+
+      .then(res => {
+        if (controller.signal.aborted)
+          return;
+
+        if (
+          !res.data?.tongQuan ||
+
+          !Array.isArray(res.data.theoGio) ||
+
+          !Array.isArray(res.data.chiNhanhs) ||
+
+          !Array.isArray(res.data.lichSu14Ngay)
+        ) {
+          throw new Error(
+            "Dữ liệu API không hợp lệ."
+          );
+        }
+
+        setOperation(res.data);
+
+        if (branch === "all") {
+
+          setBranches(old => {
+            const result = new Map(
+              old.map(b => [
+                b.maChiNhanh,
+                b,
+              ])
+            );
+
+            res.data.chiNhanhs.forEach(b =>
+              result.set(
+                b.maChiNhanh,
+                b
+              )
+            );
+
+            return [...result.values()];
+          });
+        }
+      })
+
+      .catch(error => {
+        if (!controller.signal.aborted)
+          setError(errorText(error));
+      })
+
+      .finally(() => {
+        if (!controller.signal.aborted)
+          setLoading(false);
+      });
+
+    return () => controller.abort();
+
+  }, [branch, refresh]);
+
+  // ==========================================
+  // DỰ BÁO DÀI HẠN
+  // ==========================================
+
+  useEffect(() => {
+
+    if (tab !== "forecast")
+      return;
+
+    const controller = new AbortController();
+
+    setForecastLoading(true);
+    setForecastError("");
+    setForecast(null);
+    setForecastKey(key);
+
+    api.get<Forecast>(
+      "/AI/du-bao-doanh-thu",
+      {
+        params: {
+          soNgay: Number(soNgay),
+
+          lichSu: Number(lichSu),
+
+          ...(
+            branch === "all"
+
+              ? {}
+
+              : {
+                  maChiNhanh: Number(branch),
+                }
+          ),
+        },
+
+        signal: controller.signal,
+      }
+    )
+
+      .then(res => {
+        if (!controller.signal.aborted)
+          setForecast(res.data);
+      })
+
+      .catch(error => {
+        if (!controller.signal.aborted)
+          setForecastError(errorText(error));
+      })
+
+      .finally(() => {
+        if (!controller.signal.aborted)
+          setForecastLoading(false);
+      });
+
+    return () => controller.abort();
+
+  }, [
+    tab,
+    branch,
+    soNgay,
+    lichSu,
+    refresh,
+    key,
+  ]);
+
+  // ==========================================
+  // DATA HIỂN THỊ
+  // ==========================================
+
+  const data =
+
+    operation &&
+
+    (operation.maChiNhanh ?? null) ===
+      (
+        branch === "all"
+          ? null
+          : Number(branch)
+      )
+
+      ? operation
+      : null;
+
+  const s = data?.tongQuan;
+
+  const selected =
+    branch === "all"
+
+      ? "Toàn bộ chi nhánh"
+
+      : branches.find(
+          b =>
+            String(b.maChiNhanh) === branch
+        )?.tenChiNhanh || "Chi nhánh";
+
+  const status = s
+    ? assessment(s)
+    : null;
+
+  const targetKey =
+    branch + ":" + (data?.ngay ?? "");
+
+  const targetText =
+    targets[targetKey] ?? "";
+
+  const target =
+
+    Number(targetText) > 0 &&
+
+    Number.isFinite(Number(targetText))
+
+      ? Number(targetText)
+      : null;
+
+  const progress = s && target
+
+    ? Math.max(
+        0,
+        s.doanhThuHomNay /
+          target *
+          100
+      )
+
+    : null;
+
+  const alerts = data?.chiNhanhs
+
+    .filter(b =>
+
+      b.trangThai &&
+
+      b.tongQuan.chenhLechDoanhThu != null &&
+
+      b.tongQuan.chenhLechDoanhThu <= -15 &&
+
+      (b.tongQuan.soHoaDonThamChieu ?? 0) >= 3
+
+    )
+
+    .sort((a, b) =>
+
+      (a.tongQuan.chenhLechDoanhThu ?? 0) -
+
+      (b.tongQuan.chenhLechDoanhThu ?? 0)
+
+    ) ?? [];
+
+  function changeBranch(value: string) {
+    setBranch(value);
+    setOperation(null);
+    setLoading(true);
+    setError("");
+  }
+
+  function goToTab(
+    value: Tab,
+    section = "aiv-content"
+  ) {
+    setTab(value);
+
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById(section)
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+    });
+  }
+
+  // ==========================================
+  // HỎI ĐÁP AI
+  // ==========================================
+
+  function answer(): string {
+
+    if (!s || !data)
+      return "Đang chờ dữ liệu.";
+
+    switch (question) {
+
+      case "drivers":
+
+        return driverText(s);
+
+      case "peak":
+
+        return s.gioCaoDiem == null
+
+          ? "Chưa đủ lịch sử để xác định khung giờ cao điểm."
+
+          : "Khung giờ " +
+            hourVN(s.gioCaoDiem) +
+            "–" +
+            hourVN((s.gioCaoDiem + 1) % 24) +
+
+            " có tổng doanh thu lịch sử cao nhất " +
+
+            "trong nhóm ngày cùng thứ. " +
+
+            "Hãy kiểm tra lịch làm việc và khả năng phục vụ.";
+
+      case "estimate":
+
+        return s.uocTinhCuoiNgay == null
+
+          ? "Chưa đủ ngày tương đương để ước lượng."
+
+          : "Ước tính doanh thu cuối ngày là " +
+
+            vnd(s.uocTinhCuoiNgay) +
+
+            ". Khoảng tham khảo từ " +
+
+            vnd(s.uocTinhThap) +
+
+            " đến " +
+
+            vnd(s.uocTinhCao) +
+
+            ". Kết quả không phải cam kết doanh thu.";
+
+      case "branch":
+
+        return alerts.length
+
+          ? alerts
+
+              .slice(0, 3)
+
+              .map(b =>
+
+                b.tenChiNhanh +
+                ": " +
+                pct(b.tongQuan.chenhLechDoanhThu)
+
+              )
+
+              .join("; ") +
+
+            ". Đây là chênh lệch cùng giờ, không phải kết luận về chất lượng quản lý."
+
+          : "Không có chi nhánh đang hoạt động nào thỏa điều kiện cảnh báo. Chi nhánh thiếu dữ liệu chưa được đánh giá.";
+
+      default:
+
+        return "Hôm nay đã thu " +
+
+          vnd(s.doanhThuHomNay) +
+
+          " từ " +
+
+          num(s.soHoaDonHomNay) +
+
+          " hóa đơn. " +
+
+          (
+            s.chenhLechDoanhThu == null
+
+              ? "Chưa đủ cơ sở so sánh cùng giờ."
+
+              : "So với mức tham chiếu cùng giờ: " +
+                pct(s.chenhLechDoanhThu) +
+                "."
+          );
     }
   }
 
-  function doiCauHinh(
-    setter: (value: string) => void,
-    value: string
-  ) {
-    setter(value);
-    setKetQua(null);
-    setLoi("");
-    setTab("tong-quan");
-  }
-
-  // ==================== DỮ LIỆU HIỂN THỊ ====================
-
-  const busy = loading || khoiTao;
-
-  const wape = ketQua?.danhGia?.wape;
-  const metrics = ketQua?.danhGia;
-  const models = ketQua?.soSanhMoHinh || [];
-  const forecasts = ketQua?.duBao || [];
-  const histories = ketQua?.lichSu || [];
-
-  const theoThu = [...(ketQua?.theoThu || [])].sort(
-    (a, b) => ((a.thu + 6) % 7) - ((b.thu + 6) % 7)
-  );
-
-  const maxTheoThu = Math.max(
-    1,
-    ...theoThu.map(d => d.doanhThuTrungBinh)
-  );
-
-  const maxWape = Math.max(
-    1,
-    ...models.map(m => m.wape ?? 0)
-  );
-
-  const maxForecast = Math.max(
-    1,
-    ...forecasts.map(d => d.giaTri)
-  );
-
-  const totalForecast = ketQua?.tongDoanhThuDuBao;
-  const averageForecast = ketQua?.doanhThuTrungBinhDuBao;
-
-  const selectedBranch = maChiNhanh === "all"
-    ? "Toàn bộ chi nhánh"
-    : chiNhanhs.find(
-        c => String(c.maChiNhanh) === maChiNhanh
-      )?.tenChiNhanh || "Chi nhánh";
-
-  const trend = ketQua?.tangTruong;
-
-  const trendColor =
-    trend == null
-      ? "gold"
-      : trend < 0
-        ? "red"
-        : "green";
-
-  const forecastStart = forecasts[0]?.ngay;
-  const forecastEnd = forecasts[forecasts.length - 1]?.ngay;
-
-  const dataRatio = ketQua?.soNgayLichSu
-    ? ketQua.soNgayCoDoanhThu / ketQua.soNgayLichSu * 100
-    : 0;
-
-  const bestDay = ketQua?.ngayCaoNhat;
-
-  // ==================== GIAO DIỆN ====================
+  // ==========================================
+  // GIAO DIỆN
+  // ==========================================
 
   return (
-    <div className="oai-page">
 
-      
+    <main className="aiv-page">
 
-      <main className="oai-main">
+      {/* HEADER */}
 
-        {/* HERO */}
+      <header className="aiv-header">
 
-        <section className="oai-hero">
-          <div className="oai-hero-content">
-            <small>ARTIFICIAL INTELLIGENCE</small>
+        <div className="aiv-header-copy">
 
-            <h1>AI dự báo doanh thu</h1>
+          <span className="aiv-brand">
+            <Icon name="spark" />
+            RestoRevenue AI
+          </span>
 
-            <p>
-              Phân tích chuỗi thời gian, xu hướng và tính mùa vụ.
-              Tự động so sánh các mô hình để hỗ trợ lập kế hoạch
-              kinh doanh nhà hàng.
-            </p>
+          <h1>Trợ lý vận hành</h1>
 
-            <span className="oai-hero-tag">
-              <Icon name="spark" size={16} />
-              Intelligent Revenue Forecasting
-            </span>
-          </div>
+          <p>
+            Hiểu doanh thu hôm nay và biết
+            việc nào cần làm tiếp theo.
+          </p>
 
-          <div className="oai-hero-art" aria-hidden="true" />
-        </section>
+        </div>
 
-        {/* CẤU HÌNH */}
+        <div className="aiv-header-actions">
 
-        <Panel
-          title="Cấu hình dự báo"
-          subtitle="Lựa chọn phạm vi và khoảng thời gian phân tích"
-          action={
-            <span className="oai-engine-label">
-              <Icon name="cpu" size={16} />
-              Forecast Engine
-            </span>
-          }
-        >
-          <div className="oai-config-grid">
+          <label className="aiv-select">
 
-            <label className="oai-field">
-              <span>Chi nhánh</span>
+            <Icon name="building" />
 
-              <select
-                value={maChiNhanh}
-                disabled={busy}
-                onChange={e =>
-                  doiCauHinh(setMaChiNhanh, e.target.value)
-                }
-              >
-                <option value="all">
-                  Toàn bộ chi nhánh
+            <select
+              aria-label="Chi nhánh"
+              value={branch}
+              onChange={e =>
+                changeBranch(e.target.value)}
+            >
+
+              <option value="all">
+                Toàn bộ chi nhánh
+              </option>
+
+              {branches.map(b => (
+                <option
+                  key={b.maChiNhanh}
+                  value={b.maChiNhanh}
+                >
+                  {b.tenChiNhanh}
+
+                  {!b.trangThai
+                    ? " (ngừng hoạt động)"
+                    : ""}
                 </option>
+              ))}
 
-                {chiNhanhs.map(c => (
-                  <option
-                    key={c.maChiNhanh}
-                    value={c.maChiNhanh}
-                  >
-                    {c.tenChiNhanh}
-                    {!c.trangThai ? " (Ngừng hoạt động)" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+            </select>
 
-            <label className="oai-field">
-              <span>Dữ liệu lịch sử</span>
+          </label>
 
-              <select
-                value={lichSu}
-                disabled={busy}
-                onChange={e =>
-                  doiCauHinh(setLichSu, e.target.value)
-                }
-              >
-                <option value="90">90 ngày</option>
-                <option value="180">180 ngày</option>
-                <option value="365">365 ngày</option>
-              </select>
-            </label>
-
-            <div className="oai-field">
-              <span>Khoảng dự báo</span>
-
-              <div className="oai-horizon">
-                {["7", "14", "30"].map(n => (
-                  <button
-                    key={n}
-                    className={soNgay === n ? "active" : ""}
-                    disabled={busy}
-                    onClick={() => doiCauHinh(setSoNgay, n)}
-                  >
-                    {n} ngày
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <button
-              className="oai-btn primary oai-run"
-              onClick={() => void duBao()}
-              disabled={busy}
-            >
-              {loading ? (
-                <span className="oai-button-spinner" />
-              ) : (
-                <Icon name="spark" size={19} />
-              )}
-
-              {loading
-                ? "Đang phân tích..."
-                : "Thực hiện dự báo"}
-            </button>
-          </div>
-
-          <div className="oai-config-note">
-            <Icon name="calendar" size={15} />
-            Dữ liệu sử dụng là doanh thu hóa đơn đã thanh toán.
-          </div>
-        </Panel>
-
-        {loiChiNhanh && (
-          <div className="oai-alert warning">
-            <Icon name="warning" />
-            <div>
-              Chưa tải được danh sách chi nhánh: {loiChiNhanh}
-            </div>
-            <button
-              className="oai-btn outline"
-              disabled={busy}
-              onClick={() => void taiLaiChiNhanh()}
-            >
-              Tải lại
-            </button>
-          </div>
-        )}
-
-        {loi && (
-          <div className="oai-alert error" role="alert">
-            <Icon name="warning" />
-            <div>{loi}</div>
-          </div>
-        )}
-
-        {/* LOADING */}
-
-        {busy && (
-          <section className="oai-loading oai-panel">
-            <div className="oai-loading-orbit">
-              <Icon name="cpu" size={32} />
-            </div>
-
-            <h2>
-              {loading
-                ? "Đang phân tích dữ liệu"
-                : "Đang tải thông tin hệ thống"}
-            </h2>
-
-            <p>
-              {loading
-                ? "Tổng hợp lịch sử doanh thu, đánh giá mô hình và tính toán kết quả dự báo."
-                : "Đang lấy danh sách chi nhánh."}
-            </p>
-          </section>
-        )}
-
-        {/* CHƯA CHẠY DỰ BÁO */}
-
-        {!ketQua && !busy && !loi && (
-          <section className="oai-start">
-            <div className="oai-start-icon">
-              <Icon name="chart" size={45} />
-              <span>AI</span>
-            </div>
-
-            <h2>Bắt đầu phân tích doanh thu</h2>
-
-            <p>
-              Chọn chi nhánh, dữ liệu lịch sử và khoảng dự báo
-              để tạo kết quả phân tích từ dữ liệu của hệ thống.
-            </p>
-
-            <button
-              className="oai-btn primary"
-              onClick={() => void duBao()}
-            >
-              <Icon name="spark" size={17} />
-              Tạo dự báo
-            </button>
-
-            <div className="oai-start-steps">
-              <span>01. Tổng hợp dữ liệu</span>
-              <span>02. So sánh mô hình</span>
-              <span>03. Dự báo doanh thu</span>
-            </div>
-          </section>
-        )}
-
-        {/* CHƯA ĐỦ DỮ LIỆU */}
-
-        {!busy && ketQua && !ketQua.duDuLieu && (
-          <Panel
-            title="Chưa đủ dữ liệu dự báo"
-            subtitle="Kiểm tra điều kiện dữ liệu đầu vào"
+          <button
+            className="aiv-button primary"
+            onClick={() =>
+              setRefresh(n => n + 1)}
+            disabled={
+              loading ||
+              (
+                tab === "forecast" &&
+                forecastLoading
+              )
+            }
           >
-            <div className="oai-alert warning">
-              <Icon name="warning" size={24} />
-              <div>
-                {ketQua.message ||
-                  "Hệ thống chưa đủ dữ liệu để đưa ra dự báo."}
-              </div>
+            <Icon name="refresh" />
+            Cập nhật
+          </button>
+
+        </div>
+
+      </header>
+
+      {/* TABS */}
+
+      <nav
+        className="aiv-tabs"
+        aria-label="Chức năng AI"
+      >
+
+        <button
+          className={
+            tab === "overview"
+              ? "active"
+              : ""
+          }
+          aria-pressed={tab === "overview"}
+          onClick={() => setTab("overview")}
+        >
+          <Icon name="spark" />
+          Tổng quan
+        </button>
+
+        <button
+          className={
+            tab === "data"
+              ? "active"
+              : ""
+          }
+          aria-pressed={tab === "data"}
+          onClick={() => setTab("data")}
+        >
+          <Icon name="chart" />
+          Phân tích dữ liệu
+        </button>
+
+        <button
+          className={
+            tab === "forecast"
+              ? "active"
+              : ""
+          }
+          aria-pressed={tab === "forecast"}
+          onClick={() => setTab("forecast")}
+        >
+          <Icon name="target" />
+          Dự báo & mô hình
+        </button>
+
+      </nav>
+
+      <div
+        id="aiv-content"
+        className="aiv-content"
+      >
+
+        {/* ERROR */}
+
+        {tab !== "forecast" && error && (
+
+          <div
+            className="aiv-error"
+            role="alert"
+          >
+
+            <Icon name="alert" />
+
+            <div>
+              <strong>
+                Không tải được phân tích
+              </strong>
+
+              <p>{error}</p>
             </div>
 
-            <div className="oai-two-columns">
-              <div className="oai-data-condition">
-                <span>Số ngày lịch sử tối thiểu</span>
-                <strong>{ketQua.soNgayLichSu}/28 ngày</strong>
+            <button
+              className="aiv-button secondary"
+              onClick={() =>
+                setRefresh(n => n + 1)}
+            >
+              Thử lại
+            </button>
 
-                <Progress
-                  value={ketQua.soNgayLichSu}
-                  max={28}
-                  gold={ketQua.soNgayLichSu < 28}
-                />
-              </div>
+          </div>
 
-              <div className="oai-data-condition">
-                <span>Ngày có doanh thu tối thiểu</span>
-                <strong>{ketQua.soNgayCoDoanhThu}/14 ngày</strong>
-
-                <Progress
-                  value={ketQua.soNgayCoDoanhThu}
-                  max={14}
-                  gold={ketQua.soNgayCoDoanhThu < 14}
-                />
-              </div>
-            </div>
-
-            <p className="oai-muted">
-              Cần bổ sung dữ liệu hóa đơn thực tế hoặc lựa chọn
-              phạm vi lịch sử dài hơn nếu hệ thống đã có dữ liệu.
-            </p>
-          </Panel>
         )}
 
-        {/* KẾT QUẢ */}
+        {tab !== "forecast" && loading && (
 
-        {!busy && ketQua?.duDuLieu && (
+          <Empty>
+
+            <div className="aiv-spinner" />
+
+            <strong>
+              Đang phân tích hóa đơn đã thanh toán...
+            </strong>
+
+          </Empty>
+
+        )}
+
+        {/* ===================================
+            TAB TỔNG QUAN
+        =================================== */}
+
+        {tab === "overview" &&
+          !loading &&
+          s &&
+          data &&
+          status && (
+
           <>
 
-            <div className="oai-result-heading">
-              <div>
-                <span className="oai-result-status">
-                  <Icon name="check" size={17} />
-                  Phân tích hoàn tất
-                </span>
+            <section className="aiv-hero">
 
-                <h2>{selectedBranch}</h2>
+              <div className="aiv-hero-main">
 
-                <p>
-                  {ketQua.soNgayLichSu} ngày lịch sử
-                  {" · "}
-                  Dự báo {ketQua.soNgayDuBao ?? soNgay} ngày
-                </p>
-              </div>
+                <div className="aiv-hero-meta">
 
-              <div className="oai-result-period">
-                <Icon name="calendar" size={19} />
+                  <span>
+                    <Icon name="spark" />
 
-                <div>
-                  <small>Giai đoạn dự báo</small>
-                  <strong>
-                    {ngay(forecastStart)} – {ngay(forecastEnd)}
-                  </strong>
-                </div>
-              </div>
-            </div>
+                    Nhận định hôm nay
+                  </span>
 
-            <nav className="oai-tabs">
-              {tabs.map(t => (
-                <button
-                  key={t.value}
-                  className={tab === t.value ? "active" : ""}
-                  onClick={() => setTab(t.value)}
-                >
-                  <Icon name={t.icon} size={19} />
-                  {t.label}
-                </button>
-              ))}
-            </nav>
+                  <span>
+                    {dateVN(data.ngay)}
 
-            {/* =============================
-                TAB TỔNG QUAN
-            ============================= */}
+                    {" · "}
 
-            {tab === "tong-quan" && (
-              <>
-                <div className="oai-overview-grid">
+                    {data.capNhatLuc.slice(11, 16)}
+                  </span>
 
-                  <article className="oai-revenue-card">
-                    <div className="oai-revenue-top">
-                      <span>AI REVENUE FORECAST</span>
-                      <Icon name="spark" size={29} />
-                    </div>
-
-                    <p>Tổng doanh thu dự kiến</p>
-
-                    <h2>{tien(totalForecast)}</h2>
-
-                    <small>
-                      Trong {ketQua.soNgayDuBao ?? soNgay} ngày dự báo
-                    </small>
-
-                    <div className="oai-revenue-bottom">
-                      <div>
-                        <span>Trung bình mỗi ngày</span>
-                        <strong>{tien(averageForecast)}</strong>
-                      </div>
-
-                      <div>
-                        <span>Sai số WAPE</span>
-                        <strong>{phanTram(wape)}</strong>
-                      </div>
-                    </div>
-                  </article>
-
-                  <div className="oai-overview-stats">
-                    <Stat
-                      label="Xu hướng 7 ngày gần nhất"
-                      value={tangTruong(trend)}
-                      note="So với 7 ngày liền trước"
-                      icon="trend"
-                      color={trendColor}
-                    />
-
-                    <Stat
-                      label="Ngày dự báo cao nhất"
-                      value={ngay(bestDay?.ngay)}
-                      note={tien(bestDay?.giaTri)}
-                      icon="calendar"
-                      color="gold"
-                    />
-
-                    <Stat
-                      label="Dữ liệu lịch sử"
-                      value={`${ketQua.soNgayLichSu} ngày`}
-                      note={`${ketQua.soNgayCoDoanhThu} ngày có doanh thu`}
-                      icon="report"
-                      color="blue"
-                    />
-
-                    <Stat
-                      label="Mô hình được chọn"
-                      value={ketQua.moHinh || "Chưa xác định"}
-                      note={
-                        ketQua.tuDongChonMoHinh
-                          ? "Tự động lựa chọn"
-                          : "Mô hình mặc định"
-                      }
-                      icon="cpu"
-                    />
-                  </div>
                 </div>
 
-                <Panel
-                  title="Biểu đồ dự báo doanh thu"
-                  subtitle="Đường xanh: doanh thu thực tế. Đường vàng nét đứt: dự báo."
-                >
-                  <ForecastChart
-                    history={histories}
-                    forecast={forecasts}
-                  />
+                <h2>{status.label}</h2>
 
-                  <div className="oai-chart-metrics">
-                    <div>
-                      <small>Doanh thu dự báo</small>
-                      <strong>{tien(totalForecast)}</strong>
-                    </div>
+                <p>{status.body}</p>
 
-                    <div>
-                      <small>Ngày dự báo cao nhất</small>
-                      <strong>{tien(bestDay?.giaTri)}</strong>
-                      <span>{ngay(bestDay?.ngay)}</span>
-                    </div>
+                <div className="aiv-hero-values">
 
-                    <div>
-                      <small>Khoảng dự báo</small>
-                      <strong>
-                        {ketQua.soNgayDuBao ?? soNgay} ngày
-                      </strong>
-                    </div>
-                  </div>
-                </Panel>
-
-                <div className="oai-two-columns">
-                  <Panel
-                    title="Mô hình đang sử dụng"
-                    subtitle="Thuật toán được Backend lựa chọn"
-                    action={
-                      <button
-                        className="oai-text-button"
-                        onClick={() => setTab("mo-hinh")}
-                      >
-                        Chi tiết →
-                      </button>
-                    }
-                  >
-                    <div className="oai-model-feature">
-                      <div className="oai-model-icon">
-                        <Icon name="cpu" size={32} />
-                      </div>
-
-                      <div>
-                        <small>SELECTED MODEL</small>
-                        <h3>{ketQua.moHinh || "Chưa xác định"}</h3>
-
-                        <p>
-                          {moTaMoHinh(ketQua.maMoHinh)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="oai-mini-metrics">
-                      <div>
-                        <small>WAPE</small>
-                        <strong>{phanTram(wape)}</strong>
-                      </div>
-                      <div>
-                        <small>Ngày đánh giá</small>
-                        <strong>
-                          {metrics?.soNgayKiemThu ?? "—"}
-                        </strong>
-                      </div>
-                    </div>
-                  </Panel>
-
-                  <Panel
-                    title="Dữ liệu đầu vào"
-                    subtitle="Mức độ bao phủ của lịch sử doanh thu"
-                  >
-                    <div className="oai-data-summary">
-                      <div className="oai-data-circle">
-                        <svg viewBox="0 0 120 120">
-                          <circle
-                            cx="60"
-                            cy="60"
-                            r="49"
-                            fill="none"
-                            stroke="#e5ebe0"
-                            strokeWidth="11"
-                          />
-
-                          <circle
-                            cx="60"
-                            cy="60"
-                            r="49"
-                            fill="none"
-                            stroke="#23744e"
-                            strokeWidth="11"
-                            strokeLinecap="round"
-                            pathLength="100"
-                            strokeDasharray={`${Math.min(100, dataRatio)} 100`}
-                            transform="rotate(-90 60 60)"
-                          />
-
-                          <text
-                            x="60"
-                            y="57"
-                            textAnchor="middle"
-                            fontSize="23"
-                            fontWeight="bold"
-                            fill="#155738"
-                          >
-                            {Math.round(dataRatio)}%
-                          </text>
-
-                          <text
-                            x="60"
-                            y="74"
-                            textAnchor="middle"
-                            fontSize="9"
-                            fill="#748176"
-                          >
-                            Có doanh thu
-                          </text>
-                        </svg>
-                      </div>
-
-                      <div className="oai-data-details">
-                        <div>
-                          <span>Tổng ngày lịch sử</span>
-                          <strong>{ketQua.soNgayLichSu}</strong>
-                        </div>
-
-                        <div>
-                          <span>Ngày có doanh thu</span>
-                          <strong>{ketQua.soNgayCoDoanhThu}</strong>
-                        </div>
-
-                        <div>
-                          <span>Ngày không có doanh thu</span>
-                          <strong>
-                            {Math.max(
-                              0,
-                              ketQua.soNgayLichSu -
-                              ketQua.soNgayCoDoanhThu
-                            )}
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="oai-muted">
-                      Tỷ lệ ngày có doanh thu không phải độ chính xác AI.
-                    </p>
-                  </Panel>
-                </div>
-              </>
-            )}
-
-            {/* =============================
-                TAB PHÂN TÍCH XU HƯỚNG
-            ============================= */}
-
-            {tab === "xu-huong" && (
-              <>
-                <div className="oai-stats">
-                  <Stat
-                    label="Doanh thu 7 ngày gần nhất"
-                    value={tien(ketQua.doanhThu7Ngay)}
-                    icon="money"
-                  />
-
-                  <Stat
-                    label="Doanh thu 7 ngày trước"
-                    value={tien(ketQua.doanhThu7NgayTruoc)}
-                    icon="calendar"
-                    color="blue"
-                  />
-
-                  <Stat
-                    label="Tỷ lệ tăng trưởng"
-                    value={tangTruong(trend)}
-                    note="So sánh hai giai đoạn lịch sử"
-                    icon="trend"
-                    color={trendColor}
-                  />
-
-                  <Stat
-                    label="Ngày dự báo cao nhất"
-                    value={ngay(bestDay?.ngay)}
-                    note={tien(bestDay?.giaTri)}
-                    icon="target"
-                    color="gold"
-                  />
-                </div>
-
-                <Panel
-                  title="Doanh thu trung bình theo thứ"
-                  subtitle="Phân tích tính mùa vụ theo ngày trong tuần"
-                >
-                  <div className="oai-week-chart">
-                    {theoThu.map(d => (
-                      <div className="oai-week-item" key={d.thu}>
-                        <strong>
-                          {tienRutGon(d.doanhThuTrungBinh)}
-                        </strong>
-
-                        <div className="oai-week-track">
-                          <div
-                            className={
-                              d.doanhThuTrungBinh === maxTheoThu
-                                ? "highest"
-                                : ""
-                            }
-                            style={{
-                              height: `${
-                                d.doanhThuTrungBinh /
-                                maxTheoThu * 100
-                              }%`,
-                            }}
-                          />
-                        </div>
-
-                        <b>{tenThu[d.thu] || "—"}</b>
-                        <small>{d.soNgay} ngày</small>
-                      </div>
-                    ))}
-                  </div>
-
-                  {!theoThu.length && (
-                    <div className="oai-empty">
-                      Chưa có dữ liệu theo thứ.
-                    </div>
-                  )}
-
-                  <p className="oai-muted">
-                    Giá trị trung bình được tính từ lịch sử doanh thu
-                    mà API trả về, không phải doanh thu chắc chắn
-                    của các tuần tiếp theo.
-                  </p>
-                </Panel>
-
-                <div className="oai-two-columns">
-                  <Panel
-                    title="So sánh hai tuần gần nhất"
-                    subtitle="Doanh thu thực tế trong lịch sử"
-                  >
-                    {[
-                      {
-                        label: "7 ngày trước",
-                        value: ketQua.doanhThu7NgayTruoc,
-                      },
-                      {
-                        label: "7 ngày gần nhất",
-                        value: ketQua.doanhThu7Ngay,
-                      },
-                    ].map((item, i) => (
-                      <div className="oai-bar-item" key={item.label}>
-                        <div className="oai-bar-heading">
-                          <span>{item.label}</span>
-                          <strong>{tien(item.value)}</strong>
-                        </div>
-
-                        <Progress
-                          value={item.value ?? 0}
-                          max={Math.max(
-                            1,
-                            ketQua.doanhThu7Ngay ?? 0,
-                            ketQua.doanhThu7NgayTruoc ?? 0
-                          )}
-                          gold={i === 0}
-                        />
-                      </div>
-                    ))}
-
-                    <div className={`oai-trend-result ${trendColor}`}>
-                      <Icon name="trend" size={27} />
-                      <div>
-                        <small>Biến động doanh thu</small>
-                        <strong>{tangTruong(trend)}</strong>
-                      </div>
-                    </div>
-                  </Panel>
-
-                  <Panel
-                    title="Ngày doanh thu dự kiến cao nhất"
-                    subtitle="Hỗ trợ chuẩn bị nhân sự và nguyên liệu"
-                  >
-                    <div className="oai-peak-card">
-                      <Icon name="calendar" size={35} />
-
-                      <p>
-                        {bestDay
-                          ? thuTrongTuan(bestDay.ngay)
-                          : "Chưa xác định"}
-                      </p>
-
-                      <h3>{ngay(bestDay?.ngay)}</h3>
-
-                      <strong>{tien(bestDay?.giaTri)}</strong>
-
-                      <small>Doanh thu dự kiến</small>
-                    </div>
-                  </Panel>
-                </div>
-
-                <Panel
-                  title="Biến động doanh thu dự kiến từng ngày"
-                  subtitle="So sánh các ngày trong cùng kỳ dự báo"
-                >
-                  <div className="oai-forecast-bars">
-                    {forecasts.map(d => (
-                      <div className="oai-bar-item" key={d.ngay}>
-                        <div className="oai-bar-heading">
-                          <span>
-                            {ngay(d.ngay)}
-                            {" · "}
-                            {thuTrongTuan(d.ngay)}
-                          </span>
-                          <strong>{tien(d.giaTri)}</strong>
-                        </div>
-
-                        <Progress
-                          value={d.giaTri}
-                          max={maxForecast}
-                          gold={
-                            d.ngay.slice(0, 10) ===
-                            bestDay?.ngay.slice(0, 10)
-                          }
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              </>
-            )}
-
-            {/* =============================
-                TAB ĐÁNH GIÁ MÔ HÌNH
-            ============================= */}
-
-            {tab === "mo-hinh" && (
-              <>
-                <div className="oai-model-winner">
-                  <div className="oai-winner-icon">
-                    <Icon name="cpu" size={36} />
-                  </div>
-
-                  <div className="oai-winner-content">
-                    <small>
-                      {ketQua.tuDongChonMoHinh
-                        ? "AUTOMATIC MODEL SELECTION"
-                        : "DEFAULT FORECAST MODEL"}
-                    </small>
-
-                    <h2>{ketQua.moHinh || "Chưa xác định"}</h2>
-                    <p>{moTaMoHinh(ketQua.maMoHinh)}</p>
+                  <div>
 
                     <span>
-                      {ketQua.tuDongChonMoHinh
-                        ? "Được lựa chọn theo tiêu chí sai số của hệ thống"
-                        : "Sử dụng mô hình mặc định"}
+                      Doanh thu đã thu
                     </span>
-                  </div>
 
-                  <div className="oai-winner-metric">
-                    <small>Sai số WAPE</small>
-                    <strong>{phanTram(wape)}</strong>
-                    <span>Trên tập đánh giá</span>
-                  </div>
-                </div>
+                    <strong>
+                      {vnd(s.doanhThuHomNay)}
+                    </strong>
 
-                {metrics ? (
-                  <div className="oai-stats">
-                    <Stat
-                      label="MAE"
-                      value={tien(metrics.mae)}
-                      note="Sai số tuyệt đối trung bình"
-                      icon="target"
-                    />
+                    <small>
 
-                    <Stat
-                      label="RMSE"
-                      value={tien(metrics.rmse)}
-                      note="Căn sai số bình phương trung bình"
-                      icon="chart"
-                      color="blue"
-                    />
+                      {s.chenhLechDoanhThu == null
 
-                    <Stat
-                      label="WAPE"
-                      value={phanTram(metrics.wape)}
-                      note="Sai số tuyệt đối có trọng số"
-                      icon="target"
-                      color="gold"
-                    />
+                        ? "Chưa đủ lịch sử so sánh"
 
-                    <Stat
-                      label="Tập đánh giá"
-                      value={`${metrics.soNgayKiemThu} ngày`}
-                      note="Dữ liệu cuối chuỗi thời gian"
-                      icon="calendar"
-                    />
-                  </div>
-                ) : (
-                  <div className="oai-alert warning">
-                    <Icon name="warning" />
-                    <div>
-                      Chưa có kết quả đánh giá sai số.
-                      Cần ít nhất {28 + Number(soNgay)} ngày lịch sử
-                      để thực hiện quy trình so sánh hiện tại.
-                    </div>
-                  </div>
-                )}
+                        : pct(s.chenhLechDoanhThu) +
+                          " so với cùng giờ"}
 
-                <Panel
-                  title="So sánh các mô hình dự báo"
-                  subtitle={`${models.length} mô hình có kết quả đánh giá`}
-                >
-                  {models.length ? (
-                    <>
-                      <div className="oai-model-grid">
-                        {models.map(m => (
-                          <article
-                            key={m.maMoHinh}
-                            className={`oai-model-card ${
-                              m.totNhat ? "selected" : ""
-                            }`}
-                          >
-                            <div className="oai-model-card-top">
-                              <span className="oai-model-mini-icon">
-                                <Icon name="cpu" size={22} />
-                              </span>
+                    </small>
 
-                              {m.totNhat && (
-                                <span className="oai-selected">
-                                  <Icon name="check" size={13} />
-                                  Được chọn
-                                </span>
-                              )}
-                            </div>
-
-                            <h3>{m.tenMoHinh}</h3>
-
-                            <p>{moTaMoHinh(m.maMoHinh)}</p>
-
-                            <div className="oai-model-wape">
-                              <small>WAPE</small>
-                              <strong>{phanTram(m.wape)}</strong>
-                            </div>
-
-                            <div className="oai-model-errors">
-                              <div>
-                                <small>MAE</small>
-                                <b>{tien(m.mae)}</b>
-                              </div>
-                              <div>
-                                <small>RMSE</small>
-                                <b>{tien(m.rmse)}</b>
-                              </div>
-                            </div>
-                          </article>
-                        ))}
-                      </div>
-
-                      <h3 className="oai-subheading">
-                        Biểu đồ so sánh WAPE
-                      </h3>
-
-                      {models
-                        .filter(m => m.wape != null)
-                        .map(m => (
-                          <div
-                            key={m.maMoHinh}
-                            className="oai-bar-item"
-                          >
-                            <div className="oai-bar-heading">
-                              <span>{m.tenMoHinh}</span>
-                              <strong>{phanTram(m.wape)}</strong>
-                            </div>
-
-                            <Progress
-                              value={m.wape ?? 0}
-                              max={maxWape}
-                              muted={!m.totNhat}
-                            />
-                          </div>
-                        ))}
-
-                      {!models.some(m => m.wape != null) && (
-                        <p className="oai-muted">
-                          WAPE chưa xác định cho các mô hình.
-                        </p>
-                      )}
-
-                      <p className="oai-muted">
-                        WAPE, MAE và RMSE càng thấp càng tốt khi được
-                        so sánh trên cùng tập dữ liệu. Kết quả không
-                        bảo đảm mô hình sẽ luôn tốt nhất trong tương lai.
-                      </p>
-
-                      <div className="oai-table-scroll">
-                        <table className="oai-table">
-                          <thead>
-                            <tr>
-                              <th>Mô hình</th>
-                              <th>MAE</th>
-                              <th>RMSE</th>
-                              <th>WAPE</th>
-                              <th>Ngày đánh giá</th>
-                              <th>Kết quả</th>
-                            </tr>
-                          </thead>
-
-                          <tbody>
-                            {models.map(m => (
-                              <tr
-                                key={m.maMoHinh}
-                                className={m.totNhat ? "selected" : ""}
-                              >
-                                <td><strong>{m.tenMoHinh}</strong></td>
-                                <td>{tien(m.mae)}</td>
-                                <td>{tien(m.rmse)}</td>
-                                <td>{phanTram(m.wape)}</td>
-                                <td>{m.soNgayKiemThu}</td>
-                                <td>
-                                  {m.totNhat ? (
-                                    <span className="oai-selected">
-                                      Được lựa chọn
-                                    </span>
-                                  ) : "Đối chứng"}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="oai-alert warning">
-                      <Icon name="warning" />
-                      <div>
-                        Chưa đủ dữ liệu để so sánh các mô hình.
-                        Hệ thống cần ít nhất 28 ngày huấn luyện
-                        và số ngày đánh giá tương ứng với khoảng dự báo.
-                      </div>
-                    </div>
-                  )}
-                </Panel>
-
-                <Panel
-                  title="Thông tin dữ liệu huấn luyện"
-                  subtitle="Minh bạch quá trình xây dựng và lựa chọn dự báo"
-                >
-                  <div className="oai-training-grid">
-                    {[
-                      ["Tổng số ngày lịch sử", ketQua.soNgayLichSu],
-                      ["Ngày có doanh thu", ketQua.soNgayCoDoanhThu],
-                      [
-                        "Ngày huấn luyện khi so sánh",
-                        ketQua.soNgayHuanLuyen ?? "—",
-                      ],
-                      [
-                        "Số ngày đánh giá",
-                        metrics?.soNgayKiemThu ?? "—",
-                      ],
-                      [
-                        "Khoảng dự báo",
-                        ketQua.soNgayDuBao ?? soNgay,
-                      ],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <span>{label}</span>
-                        <strong>{value}</strong>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="oai-alert warning">
-                    <Icon name="warning" />
-                    <div>
-                      Các chỉ số sai số được tính trên tập đánh giá
-                      dùng trong quá trình lựa chọn mô hình, chưa phải
-                      kết quả kiểm thử độc lập.
-                    </div>
-                  </div>
-                </Panel>
-              </>
-            )}
-
-            {/* =============================
-                TAB KẾ HOẠCH KINH DOANH
-            ============================= */}
-
-            {tab === "ke-hoach" && (
-              <>
-                <div className="oai-stats">
-                  <Stat
-                    label="Tổng doanh thu dự kiến"
-                    value={tien(totalForecast)}
-                    icon="money"
-                  />
-
-                  <Stat
-                    label="Doanh thu trung bình/ngày"
-                    value={tien(averageForecast)}
-                    icon="chart"
-                    color="gold"
-                  />
-
-                  <Stat
-                    label="Số ngày lập kế hoạch"
-                    value={`${ketQua.soNgayDuBao ?? soNgay} ngày`}
-                    icon="calendar"
-                    color="blue"
-                  />
-                </div>
-
-                <Panel
-                  title="Khuyến nghị kinh doanh"
-                  subtitle="Đề xuất được tạo từ kết quả phân tích của hệ thống"
-                  action={
-                    <span className="oai-engine-label">
-                      <Icon name="spark" size={15} />
-                      AI Insights
-                    </span>
-                  }
-                >
-                  <div className="oai-recommendations">
-                    {(ketQua.khuyenNghi || []).map((text, i) => (
-                      <article key={i}>
-                        <div className="oai-recommendation-icon">
-                          <Icon name="spark" size={21} />
-                        </div>
-
-                        <div>
-                          <small>ĐỀ XUẤT {String(i + 1).padStart(2, "0")}</small>
-                          <p>{text}</p>
-                        </div>
-                      </article>
-                    ))}
-
-                    {!ketQua.khuyenNghi?.length && (
-                      <div className="oai-empty">
-                        Chưa có khuyến nghị bổ sung.
-                      </div>
-                    )}
-                  </div>
-                </Panel>
-
-                <Panel
-                  title="Kế hoạch doanh thu từng ngày"
-                  subtitle={`${ngay(forecastStart)} – ${ngay(forecastEnd)}`}
-                >
-                  <div className="oai-table-scroll">
-                    <table className="oai-table">
-                      <thead>
-                        <tr>
-                          <th>STT</th>
-                          <th>Ngày</th>
-                          <th>Thứ</th>
-                          <th>Doanh thu dự báo</th>
-                          <th>So với ngày cao nhất</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {forecasts.map((d, i) => {
-                          const isPeak =
-                            d.ngay.slice(0, 10) ===
-                            bestDay?.ngay.slice(0, 10);
-
-                          return (
-                            <tr
-                              key={d.ngay}
-                              className={isPeak ? "peak" : ""}
-                            >
-                              <td>{i + 1}</td>
-                              <td>
-                                <strong>{ngay(d.ngay)}</strong>
-                              </td>
-                              <td>{thuTrongTuan(d.ngay)}</td>
-                              <td className="oai-money">
-                                {tien(d.giaTri)}
-                                {isPeak && (
-                                  <small className="oai-peak-label">
-                                    Cao nhất
-                                  </small>
-                                )}
-                              </td>
-                              <td>
-                                <div className="oai-table-progress">
-                                  <Progress
-                                    value={d.giaTri}
-                                    max={maxForecast}
-                                    gold={isPeak}
-                                  />
-                                  <span>
-                                    {Math.round(
-                                      d.giaTri / maxForecast * 100
-                                    )}%
-                                  </span>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-
-                        {!forecasts.length && (
-                          <tr>
-                            <td colSpan={5} className="oai-empty">
-                              Chưa có dữ liệu dự báo từng ngày.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-
-                      <tfoot>
-                        <tr>
-                          <td colSpan={3}>
-                            Tổng doanh thu dự kiến
-                          </td>
-                          <td>{tien(totalForecast)}</td>
-                          <td />
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </Panel>
-
-                <section className="oai-inventory-link">
-                  <div className="oai-inventory-icon">
-                    <Icon name="package" size={35} />
                   </div>
 
                   <div>
-                    <small>AI INVENTORY PLANNING</small>
 
-                    <h2>Lập kế hoạch nguyên liệu</h2>
+                    <span>
+                      Ước tính cuối ngày
+                    </span>
 
-                    <p>
-                      Phân tích nhu cầu nguyên liệu,
-                      tồn kho hiện tại và số lượng cần nhập
-                      để hỗ trợ hoạt động kinh doanh.
-                    </p>
+                    <strong className="gold">
+                      {vnd(s.uocTinhCuoiNgay)}
+                    </strong>
+
+                    <small>
+
+                      {s.uocTinhThap != null
+
+                        ? "Khoảng " +
+                          compact(s.uocTinhThap) +
+                          " – " +
+                          compact(s.uocTinhCao) +
+                          " đ"
+
+                        : "Chưa đủ dữ liệu"}
+
+                    </small>
+
                   </div>
 
-                  <button
-                    className="oai-btn gold"
-                    onClick={() => navigate("/du-bao-nguyen-lieu")}
-                  >
-                    Dự báo nguyên liệu →
-                  </button>
-                </section>
-              </>
-            )}
+                </div>
 
-            <div className="oai-disclaimer">
-              <Icon name="warning" size={17} />
-              Dự báo mang tính tham khảo, không bảo đảm doanh thu
-              tương lai. Sai số trên tập đánh giá không phải sai số
-              kiểm thử độc lập hay cam kết độ chính xác.
+                <p className="aiv-hero-note">
+                  Ước tính từ các ngày cùng thứ.
+                  Khoảng tham khảo không phải
+                  khoảng tin cậy thống kê.
+                </p>
+
+              </div>
+
+              {/* MỤC TIÊU */}
+
+              <div className="aiv-target">
+
+                <div className="aiv-panel-head">
+
+                  <div>
+                    <h2>Mục tiêu hôm nay</h2>
+
+                    <p>{selected}</p>
+                  </div>
+
+                  <span className="aiv-icon gold">
+                    <Icon name="target" />
+                  </span>
+
+                </div>
+
+                <label htmlFor="aiv-target-value">
+                  Nhập mục tiêu doanh thu (đ)
+                </label>
+
+                <input
+                  id="aiv-target-value"
+                  type="number"
+                  min="0"
+                  step="100000"
+                  placeholder="Ví dụ: 10000000"
+                  value={targetText}
+                  onChange={e =>
+                    setTargets(prev => ({
+                      ...prev,
+
+                      [targetKey]:
+                        e.target.value,
+                    }))
+                  }
+                />
+
+                {target && progress != null ? (
+
+                  <>
+
+                    <div className="aiv-target-progress">
+
+                      <strong>
+                        {num(progress)}%
+                      </strong>
+
+                      <small>
+                        đã hoàn thành
+                      </small>
+
+                    </div>
+
+                    <div
+                      className="aiv-track"
+                      role="progressbar"
+                      aria-label="Tiến độ mục tiêu"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={
+                        Math.min(100, progress)
+                      }
+                    >
+
+                      <i
+                        style={{
+                          width:
+                            Math.min(100, progress) +
+                            "%",
+                        }}
+                      />
+
+                    </div>
+
+                    <p className="aiv-target-result">
+
+                      {progress >= 100
+
+                        ? "Đã đạt mục tiêu!"
+
+                        : "Còn " +
+                          vnd(
+                            Math.max(
+                              0,
+
+                              target -
+                                s.doanhThuHomNay
+                            )
+                          ) +
+                          " để đạt mục tiêu."}
+
+                    </p>
+
+                  </>
+
+                ) : (
+
+                  <p className="aiv-target-result">
+                    Nhập mục tiêu để theo dõi
+                    số tiền còn thiếu.
+                  </p>
+
+                )}
+
+                <small className="aiv-note">
+                  Mục tiêu lưu trong phiên mở trang,
+                  không ghi vào database.
+                </small>
+
+              </div>
+
+            </section>
+
+            {/* THỐNG KÊ */}
+
+            <div className="aiv-stats">
+
+              <Stat
+                title="Hóa đơn hôm nay"
+                value={num(s.soHoaDonHomNay)}
+                caption="So với cùng giờ"
+                icon="receipt"
+                change={s.chenhLechHoaDon}
+              />
+
+              <Stat
+                title="Giá trị hóa đơn TB"
+                value={vnd(s.hoaDonTrungBinh)}
+                caption="So với cùng giờ"
+                icon="wallet"
+                change={s.chenhLechGiaTriHoaDon}
+              />
+
+              <Stat
+                title="7 ngày đã kết thúc"
+                value={vnd(s.doanhThu7Ngay)}
+                caption="So với 7 ngày trước"
+                icon="chart"
+                change={s.tangTruong7Ngay}
+              />
+
             </div>
+
+            <div className="aiv-overview-grid">
+
+              {/* ĐỀ XUẤT HÀNH ĐỘNG */}
+
+              <section className="aiv-panel aiv-action-panel">
+
+                <div className="aiv-panel-head">
+
+                  <div>
+
+                    <h2>Việc cần xem xét</h2>
+
+                    <p>
+                      Đề xuất hành động
+                      dựa trên dữ liệu.
+                    </p>
+
+                  </div>
+
+                  <span className="aiv-icon gold">
+                    <Icon name="alert" />
+                  </span>
+
+                </div>
+
+                <button
+                  className="aiv-action"
+                  onClick={() =>
+                    goToTab("data", "aiv-drivers")}
+                >
+
+                  <span className="aiv-icon soft">
+                    <Icon name="chart" />
+                  </span>
+
+                  <span>
+
+                    <strong>
+                      {s.chenhLechDoanhThu != null &&
+                      s.chenhLechDoanhThu <= -15
+
+                        ? "Kiểm tra doanh thu giảm"
+
+                        : "Xem các yếu tố doanh thu"}
+                    </strong>
+
+                    <small>
+                      {driverText(s)}
+                    </small>
+
+                  </span>
+
+                  <Icon name="arrow" />
+
+                </button>
+
+                <button
+                  className="aiv-action"
+                  onClick={() =>
+                    goToTab("data", "aiv-hours")}
+                >
+
+                  <span className="aiv-icon gold">
+                    <Icon name="clock" />
+                  </span>
+
+                  <span>
+
+                    <strong>
+
+                      {s.gioCaoDiem == null
+
+                        ? "Xem phân bố doanh thu"
+
+                        : "Chuẩn bị trước " +
+                          hourVN(s.gioCaoDiem)}
+
+                    </strong>
+
+                    <small>
+
+                      {s.gioCaoDiem == null
+
+                        ? "Chưa đủ lịch sử khung giờ cao điểm."
+
+                        : "Khung giờ có doanh thu lịch sử cao nhất trong nhóm ngày cùng thứ."}
+
+                    </small>
+
+                  </span>
+
+                  <Icon name="arrow" />
+
+                </button>
+
+                {alerts.length > 0 && (
+
+                  <button
+                    className="aiv-action warning"
+                    onClick={() =>
+                      goToTab("data", "aiv-branches")}
+                  >
+
+                    <span className="aiv-icon gold">
+                      <Icon name="alert" />
+                    </span>
+
+                    <span>
+
+                      <strong>
+                        {alerts.length} chi nhánh
+                        thấp hơn tham chiếu
+                      </strong>
+
+                      <small>
+                        {alerts[0].tenChiNhanh}
+
+                        {": "}
+
+                        {pct(
+                          alerts[0].tongQuan
+                            .chenhLechDoanhThu
+                        )}
+
+                        {" cùng giờ."}
+                      </small>
+
+                    </span>
+
+                    <Icon name="arrow" />
+
+                  </button>
+
+                )}
+
+                <button
+                  className="aiv-action"
+                  onClick={() =>
+                    goToTab("forecast")}
+                >
+
+                  <span className="aiv-icon soft">
+                    <Icon name="target" />
+                  </span>
+
+                  <span>
+
+                    <strong>
+                      Chuẩn bị kế hoạch
+                      những ngày tới
+                    </strong>
+
+                    <small>
+                      Xem dự báo 7, 14 hoặc 30 ngày
+                      và sai số mô hình.
+                    </small>
+
+                  </span>
+
+                  <Icon name="arrow" />
+
+                </button>
+
+              </section>
+
+              {/* Resto AI */}
+
+              <section className="aiv-panel aiv-assistant">
+
+                <div className="aiv-panel-head">
+
+                  <div className="aiv-assistant-title">
+
+                    <span className="aiv-icon dark">
+                      <Icon name="spark" />
+                    </span>
+
+                    <div>
+
+                      <h2>Hỏi nhanh Resto AI</h2>
+
+                      <p>
+                        Trả lời theo dữ liệu thực tế
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <div className="aiv-question-list">
+
+                  {questions.map(q => (
+
+                    <button
+                      key={q.id}
+
+                      className={
+                        question === q.id
+                          ? "selected"
+                          : ""
+                      }
+
+                      aria-pressed={
+                        question === q.id
+                      }
+
+                      onClick={() =>
+                        setQuestion(q.id)}
+                    >
+
+                      {q.text}
+
+                    </button>
+
+                  ))}
+
+                </div>
+
+                <div
+                  className="aiv-answer"
+                  aria-live="polite"
+                >
+
+                  <span>
+                    <Icon name="spark" />
+                    Phân tích
+                  </span>
+
+                  <p>{answer()}</p>
+
+                </div>
+
+                <p className="aiv-note">
+                  Hỏi đáp theo quy tắc có sẵn,
+                  chưa kết nối mô hình ngôn ngữ.
+                </p>
+
+              </section>
+
+            </div>
+
+            <HourChart
+              hours={data.theoGio}
+              update={data.capNhatLuc}
+            />
+
           </>
+
         )}
 
-        <footer className="oai-footer">
-          <strong>RestoRevenue AI</strong>
-          {" — Intelligent Revenue Forecasting"}
-        </footer>
-      </main>
-    </div>
+        {/* ===================================
+            TAB PHÂN TÍCH DỮ LIỆU
+        =================================== */}
+
+        {tab === "data" &&
+          !loading &&
+          s &&
+          data && (
+
+          <>
+
+            <section
+              className="aiv-panel"
+              id="aiv-drivers"
+            >
+
+              <div className="aiv-panel-head">
+
+                <div>
+
+                  <h2>Điều gì đang thay đổi?</h2>
+
+                  <p>
+                    So sánh cùng thời điểm,
+                    không so ngày chưa kết thúc
+                    với cả ngày.
+                  </p>
+
+                </div>
+
+              </div>
+
+              <div className="aiv-table-scroll">
+
+                <table className="aiv-table">
+
+                  <thead>
+
+                    <tr>
+                      <th>Chỉ số</th>
+                      <th>Hôm nay</th>
+                      <th>Tham chiếu</th>
+                      <th>Chênh lệch</th>
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    <tr>
+
+                      <td>Doanh thu</td>
+
+                      <td>
+                        {vnd(s.doanhThuHomNay)}
+                      </td>
+
+                      <td>
+                        {vnd(s.doanhThuThamChieu)}
+                      </td>
+
+                      <td>
+                        <Change
+                          value={s.chenhLechDoanhThu}
+                        />
+                      </td>
+
+                    </tr>
+
+                    <tr>
+
+                      <td>Số hóa đơn</td>
+
+                      <td>
+                        {num(s.soHoaDonHomNay)}
+                      </td>
+
+                      <td>
+                        {num(s.soHoaDonThamChieu)}
+                      </td>
+
+                      <td>
+                        <Change
+                          value={s.chenhLechHoaDon}
+                        />
+                      </td>
+
+                    </tr>
+
+                    <tr>
+
+                      <td>
+                        Giá trị hóa đơn trung bình
+                      </td>
+
+                      <td>
+                        {vnd(s.hoaDonTrungBinh)}
+                      </td>
+
+                      <td>
+                        {vnd(s.hoaDonTrungBinhThamChieu)}
+                      </td>
+
+                      <td>
+                        <Change
+                          value={s.chenhLechGiaTriHoaDon}
+                        />
+                      </td>
+
+                    </tr>
+
+                    <tr>
+
+                      <td>
+                        7 ngày đã kết thúc
+                      </td>
+
+                      <td>
+                        {vnd(s.doanhThu7Ngay)}
+                      </td>
+
+                      <td>
+                        {vnd(s.doanhThu7NgayTruoc)}
+                      </td>
+
+                      <td>
+                        <Change
+                          value={s.tangTruong7Ngay}
+                        />
+                      </td>
+
+                    </tr>
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+              <p className="aiv-analysis-note">
+                {driverText(s)}
+              </p>
+
+            </section>
+
+            <HourChart
+              hours={data.theoGio}
+              update={data.capNhatLuc}
+            />
+
+            {/* PHÂN TÍCH CHI NHÁNH */}
+
+            <section
+              className="aiv-panel"
+              id="aiv-branches"
+            >
+
+              <div className="aiv-panel-head">
+
+                <div>
+                  <h2>Hiệu quả theo chi nhánh</h2>
+
+                  <p>
+                    Cảnh báo nếu doanh thu cùng giờ
+                    giảm ít nhất 15% và mức tham chiếu
+                    có từ 3 hóa đơn.
+                  </p>
+                </div>
+
+              </div>
+
+              <div className="aiv-table-scroll">
+
+                <table className="aiv-table">
+
+                  <thead>
+
+                    <tr>
+                      <th>Chi nhánh</th>
+                      <th>Đã thu hôm nay</th>
+                      <th>Tham chiếu cùng giờ</th>
+                      <th>Chênh lệch</th>
+                      <th>Ước tính cuối ngày</th>
+                      <th>Thao tác</th>
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    {data.chiNhanhs.map(b => (
+
+                      <tr key={b.maChiNhanh}>
+
+                        <td>
+
+                          <strong>
+                            {b.tenChiNhanh}
+                          </strong>
+
+                          {!b.trangThai && (
+                            <small className="aiv-subtext">
+                              Ngừng hoạt động
+                            </small>
+                          )}
+
+                        </td>
+
+                        <td>
+                          {vnd(
+                            b.tongQuan.doanhThuHomNay
+                          )}
+                        </td>
+
+                        <td>
+                          {vnd(
+                            b.tongQuan.doanhThuThamChieu
+                          )}
+                        </td>
+
+                        <td>
+
+                          <Change
+                            value={
+                              b.tongQuan
+                                .chenhLechDoanhThu
+                            }
+                          />
+
+                        </td>
+
+                        <td>
+                          {vnd(
+                            b.tongQuan.uocTinhCuoiNgay
+                          )}
+                        </td>
+
+                        <td>
+
+                          <button
+                            className="aiv-text-button"
+
+                            disabled={
+                              branch ===
+                              String(b.maChiNhanh)
+                            }
+
+                            onClick={() =>
+                              changeBranch(
+                                String(b.maChiNhanh)
+                              )
+                            }
+                          >
+
+                            Xem riêng
+
+                            <Icon name="arrow" />
+
+                          </button>
+
+                        </td>
+
+                      </tr>
+
+                    ))}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            </section>
+
+            {/* LỊCH SỬ 14 NGÀY */}
+
+            <section className="aiv-panel">
+
+              <div className="aiv-panel-head">
+
+                <div>
+
+                  <h2>14 ngày gần nhất</h2>
+
+                  <p>
+                    Chỉ sử dụng các ngày đã kết thúc.
+                  </p>
+
+                </div>
+
+              </div>
+
+              <DayChart
+                days={data.lichSu14Ngay
+
+                  .filter(
+                    (
+                      d
+                    ): d is Day & {
+                      doanhThu: number;
+                    } =>
+                      d.doanhThu != null
+                  )
+
+                  .map(d => ({
+                    ngay: d.ngay,
+
+                    giaTri: d.doanhThu,
+                  }))}
+              />
+
+              <details className="aiv-details">
+
+                <summary>
+                  Xem hóa đơn từng ngày
+                </summary>
+
+                <div className="aiv-table-scroll">
+
+                  <table className="aiv-table">
+
+                    <thead>
+
+                      <tr>
+                        <th>Ngày</th>
+                        <th>Doanh thu</th>
+                        <th>Hóa đơn</th>
+                      </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                      {data.lichSu14Ngay.map(d => (
+
+                        <tr key={d.ngay}>
+
+                          <td>
+                            {dateVN(d.ngay)}
+                          </td>
+
+                          <td>
+                            {vnd(d.doanhThu)}
+                          </td>
+
+                          <td>
+                            {num(d.soHoaDon)}
+                          </td>
+
+                        </tr>
+
+                      ))}
+
+                    </tbody>
+
+                  </table>
+
+                </div>
+
+              </details>
+
+              <p className="aiv-note">
+                Ngày trước hóa đơn đầu tiên không
+                có dữ liệu sẽ hiển thị dấu —.
+                Các ngày sau đó không ghi nhận
+                hóa đơn được tính bằng 0.
+                Chưa phân biệt ngày nghỉ
+                với ngày thiếu dữ liệu.
+              </p>
+
+            </section>
+
+          </>
+
+        )}
+
+        {/* ===================================
+            TAB DỰ BÁO VÀ MÔ HÌNH
+        =================================== */}
+
+        {tab === "forecast" && (
+
+          <>
+
+            <section className="aiv-panel">
+
+              <div className="aiv-panel-head">
+
+                <div>
+
+                  <h2>Dự báo doanh thu</h2>
+
+                  <p>
+                    {selected}
+
+                    {" · "}
+
+                    ForecastService hiện tại
+                  </p>
+
+                </div>
+
+                <div className="aiv-forecast-filters">
+
+                  <label>
+
+                    Thời hạn
+
+                    <select
+                      value={soNgay}
+                      onChange={e =>
+                        setSoNgay(e.target.value)}
+                    >
+
+                      {[7, 14, 30].map(n => (
+
+                        <option
+                          key={n}
+                          value={String(n)}
+                        >
+
+                          {n} ngày
+
+                        </option>
+
+                      ))}
+
+                    </select>
+
+                  </label>
+
+                  <label>
+
+                    Dữ liệu lịch sử
+
+                    <select
+                      value={lichSu}
+                      onChange={e =>
+                        setLichSu(e.target.value)}
+                    >
+
+                      {[90, 180, 365].map(n => (
+
+                        <option
+                          key={n}
+                          value={String(n)}
+                        >
+
+                          {n} ngày
+
+                        </option>
+
+                      ))}
+
+                    </select>
+
+                  </label>
+
+                </div>
+
+              </div>
+
+              {forecastLoading ||
+              forecastKey !== key ? (
+
+                <Empty>
+                  <div className="aiv-spinner" />
+
+                  Đang chạy mô hình dự báo...
+                </Empty>
+
+              ) : forecastError ? (
+
+                <div
+                  className="aiv-error"
+                  role="alert"
+                >
+
+                  {forecastError}
+
+                  <button
+                    className="aiv-button secondary"
+                    onClick={() =>
+                      setRefresh(n => n + 1)}
+                  >
+                    Thử lại
+                  </button>
+
+                </div>
+
+              ) : !forecast?.duDuLieu ? (
+
+                <Empty>
+
+                  <Icon name="chart" />
+
+                  <strong>
+                    {forecast?.message ||
+                      "Chưa có kết quả dự báo."}
+                  </strong>
+
+                  <span>
+                    {num(forecast?.soNgayLichSu)}
+                    {" ngày lịch sử · "}
+                    {num(forecast?.soNgayCoDoanhThu)}
+                    {" ngày có doanh thu"}
+                  </span>
+
+                </Empty>
+
+              ) : (
+
+                <>
+
+                  <div className="aiv-stats forecast">
+
+                    <Stat
+                      title="Tổng doanh thu dự báo"
+                      value={vnd(
+                        forecast.tongDoanhThuDuBao
+                      )}
+                      caption={soNgay + " ngày"}
+                      icon="wallet"
+                    />
+
+                    <Stat
+                      title="Bình quân mỗi ngày"
+                      value={vnd(
+                        forecast.doanhThuTrungBinhDuBao
+                      )}
+                      caption="Dự báo"
+                      icon="chart"
+                    />
+
+                    <Stat
+                      title="Ngày dự kiến cao nhất"
+                      value={dateVN(
+                        forecast.ngayCaoNhat?.ngay
+                      )}
+                      caption={vnd(
+                        forecast.ngayCaoNhat?.giaTri
+                      )}
+                      icon="target"
+                    />
+
+                  </div>
+
+                  <DayChart
+                    days={forecast.duBao ?? []}
+                  />
+
+                  <p className="aiv-note">
+                    Dự báo là ước lượng,
+                    chưa tính đầy đủ ngày lễ,
+                    khuyến mãi hoặc sự kiện.
+                    Không sử dụng làm căn cứ
+                    duy nhất để nhập hàng
+                    hoặc điều chỉnh nhân sự.
+                  </p>
+
+                  <details className="aiv-details">
+
+                    <summary>
+                      Doanh thu lịch sử
+                      và mẫu theo thứ
+                    </summary>
+
+                    <DayChart
+                      days={
+                        (forecast.lichSu ?? [])
+                          .slice(-14)
+                      }
+                    />
+
+                    <div className="aiv-table-scroll">
+
+                      <table className="aiv-table">
+
+                        <thead>
+
+                          <tr>
+                            <th>Thứ</th>
+                            <th>Doanh thu trung bình</th>
+                            <th>Số ngày</th>
+                          </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                          {(forecast.theoThu ?? [])
+
+                            .slice()
+
+                            .sort((a, b) =>
+                              ((a.thu + 6) % 7) -
+                              ((b.thu + 6) % 7)
+                            )
+
+                            .map(d => (
+
+                              <tr key={d.thu}>
+
+                                <td>
+                                  {
+                                    [
+                                      "Chủ nhật",
+                                      "Thứ hai",
+                                      "Thứ ba",
+                                      "Thứ tư",
+                                      "Thứ năm",
+                                      "Thứ sáu",
+                                      "Thứ bảy",
+                                    ][d.thu] ?? d.thu
+                                  }
+                                </td>
+
+                                <td>
+                                  {vnd(
+                                    d.doanhThuTrungBinh
+                                  )}
+                                </td>
+
+                                <td>
+                                  {num(d.soNgay)}
+                                </td>
+
+                              </tr>
+
+                            ))}
+
+                        </tbody>
+
+                      </table>
+
+                    </div>
+
+                  </details>
+
+                </>
+
+              )}
+
+            </section>
+
+            {/* SO SÁNH MÔ HÌNH */}
+
+            {forecastKey === key &&
+              !forecastLoading &&
+              forecast?.duDuLieu && (
+
+              <section className="aiv-panel">
+
+                <div className="aiv-panel-head">
+
+                  <div>
+
+                    <h2>Kiểm tra mô hình</h2>
+
+                    <p>
+                      Đánh giá trên dữ liệu kiểm thử,
+                      không phải xác suất dự báo đúng.
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <div className="aiv-model-selected">
+
+                  <span>
+                    Mô hình được chọn
+                  </span>
+
+                  <strong>
+                    {forecast.moHinh || "—"}
+                  </strong>
+
+                  <span>
+
+                    WAPE: {
+
+                      forecast.danhGia?.wape != null
+
+                        ? num(
+                            forecast.danhGia.wape
+                          ) + "%"
+
+                        : "—"
+
+                    }
+
+                    {" · "}
+
+                    {num(
+                      forecast.danhGia?.soNgayKiemThu
+                    )}
+
+                    {" ngày kiểm thử"}
+
+                  </span>
+
+                </div>
+
+                <div className="aiv-table-scroll">
+
+                  <table className="aiv-table">
+
+                    <thead>
+
+                      <tr>
+                        <th>Mô hình</th>
+                        <th>MAE</th>
+                        <th>RMSE</th>
+                        <th>WAPE</th>
+                        <th>Kiểm thử</th>
+                      </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                      {(forecast.soSanhMoHinh ?? [])
+
+                        .map(m => (
+
+                          <tr key={m.maMoHinh}>
+
+                            <td>
+
+                              {m.tenMoHinh}
+
+                              {m.totNhat && (
+
+                                <small className="aiv-subtext selected-model">
+
+                                  Được chọn
+
+                                </small>
+
+                              )}
+
+                            </td>
+
+                            <td>
+                              {vnd(m.mae)}
+                            </td>
+
+                            <td>
+                              {vnd(m.rmse)}
+                            </td>
+
+                            <td>
+                              {m.wape == null
+
+                                ? "—"
+
+                                : num(m.wape) + "%"}
+                            </td>
+
+                            <td>
+                              {num(m.soNgayKiemThu)}
+                              {" ngày"}
+                            </td>
+
+                          </tr>
+
+                        ))}
+
+                    </tbody>
+
+                  </table>
+
+                </div>
+
+                {(forecast.khuyenNghi ?? []).length > 0 && (
+
+                  <details className="aiv-details">
+
+                    <summary>
+                      Khuyến nghị và lưu ý của mô hình
+                    </summary>
+
+                    <ul>
+
+                      {forecast.khuyenNghi?.map(
+                        (item, index) => (
+
+                          <li key={index}>
+                            {item}
+                          </li>
+
+                        )
+                      )}
+
+                    </ul>
+
+                  </details>
+
+                )}
+
+              </section>
+
+            )}
+
+          </>
+
+        )}
+
+      </div>
+
+      {/* =====================================
+          TRUY CẬP NHANH CÔNG VIỆC
+      ===================================== */}
+
+      <section className="aiv-shortcuts">
+
+        <h2>Đi tới công việc</h2>
+
+        <div>
+
+          <button
+            onClick={() =>
+              navigate("/nhan-vien")}
+          >
+
+            <span className="aiv-icon soft">
+              <Icon name="users" />
+            </span>
+
+            <strong>
+              Nhân viên & chấm công
+            </strong>
+
+            <Icon name="arrow" />
+
+          </button>
+
+          <button
+            onClick={() =>
+              navigate("/bang-luong")}
+          >
+
+            <span className="aiv-icon soft">
+              <Icon name="wallet" />
+            </span>
+
+            <strong>
+              Bảng lương
+            </strong>
+
+            <Icon name="arrow" />
+
+          </button>
+
+          <button
+            onClick={() =>
+              navigate("/du-bao-nguyen-lieu")}
+          >
+
+            <span className="aiv-icon soft">
+              <Icon name="box" />
+            </span>
+
+            <strong>
+              Dự báo nguyên liệu
+            </strong>
+
+            <Icon name="arrow" />
+
+          </button>
+
+        </div>
+
+      </section>
+
+      <footer className="aiv-footer">
+
+        <span>
+          Chỉ tính hóa đơn đã thanh toán.
+          Dữ liệu theo giờ Việt Nam.
+        </span>
+
+        <span>
+          RestoRevenue AI
+        </span>
+
+      </footer>
+
+    </main>
+
   );
 }

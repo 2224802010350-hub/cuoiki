@@ -127,6 +127,51 @@ function homNay() {
     .slice(0, 10);
 }
 
+// =============================================
+// NHẬN ĐIỀU HƯỚNG TỪ BẢNG LƯƠNG
+// =============================================
+
+function layDieuHuongHoSo(maNhanVien: number) {
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  const dungNhanVien =
+    Number(params.get("maNhanVien")) === maNhanVien;
+
+  const month = Number(params.get("thang"));
+  const year = Number(params.get("nam"));
+
+  const kyHopLe =
+    Number.isInteger(month) &&
+    month >= 1 &&
+    month <= 12 &&
+    Number.isInteger(year) &&
+    year >= 2000 &&
+    year <= 2100;
+
+  const ky =
+    dungNhanVien && kyHopLe
+      ? `${year}-${String(month).padStart(2, "0")}`
+      : homNay().slice(0, 7);
+
+  return {
+    ky,
+
+    moThuong:
+      dungNhanVien &&
+      params.get("tab") === "ghi-nhan",
+
+    moGioCong:
+      dungNhanVien &&
+      params.get("tab") === "dieu-chinh",
+
+    tuBangLuong:
+      dungNhanVien &&
+      params.get("from") === "bang-luong",
+  };
+}
+
 function gioHienTai() {
   return new Date(Date.now() + 7 * 3600000)
     .toISOString()
@@ -136,7 +181,9 @@ function gioHienTai() {
 function ngayVN(value?: string | null) {
   if (!value) return "—";
 
-  const [y, m, d] = value.slice(0, 10).split("-");
+  const [y, m, d] = value
+    .slice(0, 10)
+    .split("-");
 
   return `${d}/${m}/${y}`;
 }
@@ -152,10 +199,15 @@ function gioInput(value?: string | null) {
 }
 
 function thoiLuong(seconds: number) {
-  const giay = Math.floor(Math.max(0, seconds));
+  const giay = Math.floor(
+    Math.max(0, seconds)
+  );
 
   const hours = Math.floor(giay / 3600);
-  const minutes = Math.floor((giay % 3600) / 60);
+
+  const minutes = Math.floor(
+    (giay % 3600) / 60
+  );
 
   return `${hours}h ${minutes}p`;
 }
@@ -178,7 +230,9 @@ function layLoi(error: unknown) {
     if (error.response?.data?.errors)
       return Object.values(
         error.response.data.errors
-      ).flat().join(" ");
+      )
+        .flat()
+        .join(" ");
 
     if (!error.response)
       return "Không thể kết nối Backend.";
@@ -214,16 +268,21 @@ function laTuDong(item: XacNhanGioCong) {
 }
 
 function thoiGianMs(value: string) {
-  return Date.parse(value.slice(0, 19) + "Z");
+  return Date.parse(
+    value.slice(0, 19) + "Z"
+  );
 }
 
 function caDuGio(ca: CaGioCong) {
-  if (!ca.gioVao || !ca.gioRa) return false;
+  if (!ca.gioVao || !ca.gioRa)
+    return false;
 
   if (
     ca.maChamCongVao == null ||
     ca.maChamCongRa == null
-  ) return false;
+  ) {
+    return false;
+  }
 
   const start = thoiGianMs(ca.gioVao);
   const end = thoiGianMs(ca.gioRa);
@@ -237,8 +296,10 @@ function caDuGio(ca: CaGioCong) {
   );
 }
 
-// Tính thời lượng gốc từ giờ vào - giờ ra.
-// Giới hạn trong kỳ đang xem, không tính phần ngoài kỳ.
+// =============================================
+// TÍNH THỜI LƯỢNG TRONG KỲ
+// =============================================
+
 function tinhThoiLuongTrongKy(
   ca: CaGioCong,
   tuNgay: string,
@@ -250,9 +311,10 @@ function tinhThoiLuongTrongKy(
     tuNgay.slice(0, 10) + "T00:00:00Z"
   );
 
-  const cuoiKy = Date.parse(
-    denNgay.slice(0, 10) + "T00:00:00Z"
-  ) + 86400000;
+  const cuoiKy =
+    Date.parse(
+      denNgay.slice(0, 10) + "T00:00:00Z"
+    ) + 86400000;
 
   const start = Math.max(
     thoiGianMs(ca.gioVao!),
@@ -264,9 +326,12 @@ function tinhThoiLuongTrongKy(
     cuoiKy
   );
 
-  if (!Number.isFinite(start) ||
-      !Number.isFinite(end))
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end)
+  ) {
     return 0;
+  }
 
   return Math.max(
     0,
@@ -275,7 +340,7 @@ function tinhThoiLuongTrongKy(
 }
 
 // =============================================
-// ẢNH CHẤM CÔNG
+// ẢNH CHẤM CÔNG VÀ XÁC THỰC GPS
 // =============================================
 
 function AnhXacThuc({
@@ -303,24 +368,32 @@ function AnhXacThuc({
     let cancelled = false;
     let url = "";
 
-    api.get(`/ChamCong/${id}/anh`, {
-      responseType: "blob",
-      signal: controller.signal,
-    }).then(response => {
-      if (cancelled) return;
+    api
+      .get(`/ChamCong/${id}/anh`, {
+        responseType: "blob",
+        signal: controller.signal,
+      })
+      .then(response => {
+        if (cancelled) return;
 
-      url = URL.createObjectURL(response.data);
-      setSrc(url);
+        url = URL.createObjectURL(response.data);
 
-    }).catch(() => {
-      if (!cancelled) setError(true);
-    });
+        setSrc(url);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError(true);
+        }
+      });
 
     return () => {
       cancelled = true;
+
       controller.abort();
 
-      if (url) URL.revokeObjectURL(url);
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
     };
   }, [id]);
 
@@ -346,7 +419,8 @@ function AnhXacThuc({
         <span>{gioVN(thoiGian)}</span>
 
         <span>
-          GPS: {khoangCach != null
+          GPS:{" "}
+          {khoangCach != null
             ? `${khoangCach.toFixed(1)} m`
             : "Chưa xác định"}
         </span>
@@ -354,31 +428,38 @@ function AnhXacThuc({
     </div>
   );
 }
-
-// =============================================
-// HỒ SƠ NHÂN VIÊN
-// =============================================
-
 export default function HoSoNhanVien({
   nhanVien,
   laChuQuan,
   maTaiKhoanHienTai,
   onClose,
 }: Props) {
+  const [dieuHuong] = useState(() =>
+    layDieuHuongHoSo(nhanVien.maNhanVien)
+  );
 
-  const [tab, setTab] =
-    useState<Tab>("cham-cong");
+  const [tab, setTab] = useState<Tab>(
+    dieuHuong.moThuong
+      ? "ghi-nhan"
+      : dieuHuong.moGioCong
+        ? "dieu-chinh"
+        : "cham-cong"
+  );
 
   const [cheDo, setCheDo] =
     useState<CheDo>("thang");
 
-  const [ngay, setNgay] = useState(homNay());
+  const [ngay, setNgay] = useState(
+    dieuHuong.tuBangLuong
+      ? dieuHuong.ky + "-01"
+      : homNay()
+  );
 
   const [thang, setThang] =
-    useState(homNay().slice(0, 7));
+    useState(dieuHuong.ky);
 
   const [thangDieuChinh, setThangDieuChinh] =
-    useState(homNay().slice(0, 7));
+    useState(dieuHuong.ky);
 
   const [gioCong, setGioCong] =
     useState<GioCong | null>(null);
@@ -408,22 +489,30 @@ export default function HoSoNhanVien({
     useState(false);
 
   const [reload, setReload] = useState(0);
+
   const requestLock = useRef(false);
 
   const [xemCa, setXemCa] =
     useState<CaGioCong | null>(null);
 
+  // ===========================================
   // FORM ĐIỀU CHỈNH GIỜ CÔNG
+  // ===========================================
 
   const [formDieuChinh, setFormDieuChinh] =
     useState<FormDieuChinh | null>(null);
 
   const [locDieuChinh, setLocDieuChinh] =
-    useState("all");
+    useState(
+      dieuHuong.moGioCong ? "ChoDuyet" : "all"
+    );
 
+  // ===========================================
   // FORM KHEN THƯỞNG - VI PHẠM
+  // ===========================================
 
-  const [hienForm, setHienForm] = useState(false);
+  const [hienForm, setHienForm] =
+    useState(false);
 
   const [loai, setLoai] =
     useState("KhenThuong");
@@ -431,7 +520,8 @@ export default function HoSoNhanVien({
   const [ngaySuViec, setNgaySuViec] =
     useState(homNay());
 
-  const [noiDung, setNoiDung] = useState("");
+  const [noiDung, setNoiDung] =
+    useState("");
 
   const [huongXuLy, setHuongXuLy] =
     useState("Nhắc nhở");
@@ -440,10 +530,14 @@ export default function HoSoNhanVien({
     useState("");
 
   const [locLoai, setLocLoai] =
-    useState("all");
+    useState(
+      dieuHuong.moThuong ? "KhenThuong" : "all"
+    );
 
   const [locTrangThai, setLocTrangThai] =
-    useState("all");
+    useState(
+      dieuHuong.moThuong ? "ChuaXuLy" : "all"
+    );
 
   const [dangDuyet, setDangDuyet] =
     useState<GhiNhan | null>(null);
@@ -478,7 +572,8 @@ export default function HoSoNhanVien({
   // ===========================================
 
   useEffect(() => {
-    const oldOverflow = document.body.style.overflow;
+    const oldOverflow =
+      document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
 
@@ -520,33 +615,35 @@ export default function HoSoNhanVien({
 
         setGioCong(data);
         setLoading(false);
-
-        // Đọc tình trạng xác nhận giờ công trong
-        // tất cả các tháng thuộc kỳ đang xem.
-        // Không gọi API đồng bộ của chủ quán ở đây.
-
         setDangTaiXacNhan(true);
 
         const start = new Date(
-          data.tuNgay.slice(0, 10) + "T00:00:00Z"
+          data.tuNgay.slice(0, 10) +
+          "T00:00:00Z"
         );
 
         const end = new Date(
-          data.denNgay.slice(0, 10) + "T00:00:00Z"
+          data.denNgay.slice(0, 10) +
+          "T00:00:00Z"
         );
 
-        const cursor = new Date(Date.UTC(
-          start.getUTCFullYear(),
-          start.getUTCMonth(),
-          1
-        ));
+        const cursor = new Date(
+          Date.UTC(
+            start.getUTCFullYear(),
+            start.getUTCMonth(),
+            1
+          )
+        );
 
         const periods: {
           thang: number;
           nam: number;
         }[] = [];
 
-        while (cursor <= end && periods.length < 24) {
+        while (
+          cursor <= end &&
+          periods.length < 24
+        ) {
           periods.push({
             thang: cursor.getUTCMonth() + 1,
             nam: cursor.getUTCFullYear(),
@@ -563,14 +660,19 @@ export default function HoSoNhanVien({
         >();
 
         try {
-          for (let i = 0; i < periods.length; i += 3) {
+          for (
+            let i = 0;
+            i < periods.length;
+            i += 3
+          ) {
             const results = await Promise.all(
               periods.slice(i, i + 3).map(period =>
                 api.get<XacNhanGioCong[]>(
                   "/BangLuong/gio-cong",
                   {
                     params: {
-                      maNhanVien: nhanVien.maNhanVien,
+                      maNhanVien:
+                        nhanVien.maNhanVien,
                       ...period,
                     },
                     signal: controller.signal,
@@ -579,11 +681,15 @@ export default function HoSoNhanVien({
               )
             );
 
-            if (controller.signal.aborted) return;
+            if (controller.signal.aborted)
+              return;
 
             results.forEach(result => {
               result.data.forEach(item => {
-                unique.set(item.maXacNhan, item);
+                unique.set(
+                  item.maXacNhan,
+                  item
+                );
               });
             });
           }
@@ -600,18 +706,22 @@ export default function HoSoNhanVien({
           if (!controller.signal.aborted) {
             setLoiXacNhan(layLoi(error));
           }
+
         } finally {
-          if (!controller.signal.aborted)
+          if (!controller.signal.aborted) {
             setDangTaiXacNhan(false);
+          }
         }
 
       } catch (error) {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setLoi(layLoi(error));
+        }
 
       } finally {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setLoading(false);
+        }
       }
     }
 
@@ -635,7 +745,9 @@ export default function HoSoNhanVien({
     if (tab !== "dieu-chinh") return;
 
     const controller = new AbortController();
-    const [year, month] = thangDieuChinh.split("-");
+
+    const [year, month] =
+      thangDieuChinh.split("-");
 
     setLoading(true);
     setLoi("");
@@ -658,12 +770,14 @@ export default function HoSoNhanVien({
       }
 
     }).catch(error => {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setLoi(layLoi(error));
+      }
 
     }).finally(() => {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setLoading(false);
+      }
     });
 
     return () => controller.abort();
@@ -683,6 +797,7 @@ export default function HoSoNhanVien({
     if (tab !== "ghi-nhan") return;
 
     const controller = new AbortController();
+
     const [year, month] = thang.split("-");
 
     setLoading(true);
@@ -706,12 +821,14 @@ export default function HoSoNhanVien({
       }
 
     }).catch(error => {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setLoi(layLoi(error));
+      }
 
     }).finally(() => {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setLoading(false);
+      }
     });
 
     return () => controller.abort();
@@ -724,7 +841,7 @@ export default function HoSoNhanVien({
   ]);
 
   // ===========================================
-  // TỰ ĐỒNG LÀM MỚI DỮ LIỆU
+  // TỰ ĐỘNG LÀM MỚI DỮ LIỆU
   // ===========================================
 
   useEffect(() => {
@@ -738,11 +855,17 @@ export default function HoSoNhanVien({
     ) return;
 
     function capNhat() {
-      if (document.visibilityState === "visible")
+      if (
+        document.visibilityState === "visible"
+      ) {
         setReload(v => v + 1);
+      }
     }
 
-    window.addEventListener("focus", capNhat);
+    window.addEventListener(
+      "focus",
+      capNhat
+    );
 
     const timer = window.setInterval(
       capNhat,
@@ -767,6 +890,10 @@ export default function HoSoNhanVien({
     saving,
     canTaiLai,
   ]);
+
+  // ===========================================
+  // ĐIỀU HƯỚNG
+  // ===========================================
 
   function doiTab(value: Tab) {
     if (saving || canTaiLai) return;
@@ -829,9 +956,15 @@ export default function HoSoNhanVien({
     );
 
     return (
-      matches.find(x => x.trangThai === "DaDuyet") ||
-      matches.find(x => x.trangThai === "ChoDuyet") ||
-      matches.find(x => x.trangThai === "TuChoi")
+      matches.find(
+        x => x.trangThai === "DaDuyet"
+      ) ||
+      matches.find(
+        x => x.trangThai === "ChoDuyet"
+      ) ||
+      matches.find(
+        x => x.trangThai === "TuChoi"
+      )
     );
   }
 
@@ -844,10 +977,11 @@ export default function HoSoNhanVien({
 
     const item = timXacNhan(ca);
 
-    if (item?.trangThai === "DaDuyet")
+    if (item?.trangThai === "DaDuyet") {
       return laTuDong(item)
         ? "Đã đồng bộ tự động"
         : "Điều chỉnh đã duyệt";
+    }
 
     if (item?.trangThai === "ChoDuyet")
       return "Chờ duyệt điều chỉnh";
@@ -880,9 +1014,10 @@ export default function HoSoNhanVien({
       confirmed?.trangThai === "ChoDuyet"
     ) return false;
 
-    // Ca đủ giờ không cần duyệt thủ công.
-    return !caDuGio(ca) ||
-      confirmed?.trangThai === "TuChoi";
+    return (
+      !caDuGio(ca) ||
+      confirmed?.trangThai === "TuChoi"
+    );
   }
 
   // ===========================================
@@ -890,9 +1025,11 @@ export default function HoSoNhanVien({
   // ===========================================
 
   function moDieuChinh(ca?: CaGioCong) {
-    if (!coQuyenDieuChinh || khoaGhi) return;
+    if (!coQuyenDieuChinh || khoaGhi)
+      return;
 
-    if (ca && !coTheDieuChinh(ca)) return;
+    if (ca && !coTheDieuChinh(ca))
+      return;
 
     setLoi("");
     setThongBao("");
@@ -900,7 +1037,8 @@ export default function HoSoNhanVien({
 
     setFormDieuChinh({
       maChiNhanh:
-        ca?.maChiNhanh ?? nhanVien.maChiNhanh,
+        ca?.maChiNhanh ??
+        nhanVien.maChiNhanh,
 
       maChamCongVao:
         ca?.maChamCongVao ?? null,
@@ -936,11 +1074,15 @@ export default function HoSoNhanVien({
       setLoi(
         "Vui lòng nhập giờ vào, giờ ra và lý do điều chỉnh."
       );
+
       return;
     }
 
-    const start = thoiGianMs(form.gioVaoDeXuat);
-    const end = thoiGianMs(form.gioRaDeXuat);
+    const start =
+      thoiGianMs(form.gioVaoDeXuat);
+
+    const end =
+      thoiGianMs(form.gioRaDeXuat);
 
     if (
       !Number.isFinite(start) ||
@@ -959,7 +1101,9 @@ export default function HoSoNhanVien({
     }
 
     if (end - start > 24 * 3600000) {
-      setLoi("Thời gian một ca không được vượt quá 24 giờ.");
+      setLoi(
+        "Thời gian một ca không được vượt quá 24 giờ."
+      );
       return;
     }
 
@@ -1020,7 +1164,10 @@ export default function HoSoNhanVien({
       return;
     }
 
-    if (!ngaySuViec || ngaySuViec > homNay()) {
+    if (
+      !ngaySuViec ||
+      ngaySuViec > homNay()
+    ) {
       setLoi("Ngày sự việc không hợp lệ.");
       return;
     }
@@ -1060,9 +1207,10 @@ export default function HoSoNhanVien({
           ngaySuViec,
           noiDung: noiDung.trim(),
 
-          huongXuLy: loai === "ViPham"
-            ? huongXuLy.trim()
-            : null,
+          huongXuLy:
+            loai === "ViPham"
+              ? huongXuLy.trim()
+              : null,
 
           tienThuongDeXuat: soTien,
         }
@@ -1096,6 +1244,11 @@ export default function HoSoNhanVien({
 
   function moDuyet(item: GhiNhan) {
     if (!laChuQuan || khoaGhi) return;
+
+    if (
+      item.trangThai !== "ChoDuyet" &&
+      item.trangThai !== "CanBoSung"
+    ) return;
 
     setDangDuyet(item);
     setQuyetDinh("DaDuyet");
@@ -1159,7 +1312,8 @@ export default function HoSoNhanVien({
         {
           trangThai: quyetDinh,
           tienThuongDuocDuyet: soTien,
-          phanHoiChuQuan: phanHoi.trim() || null,
+          phanHoiChuQuan:
+            phanHoi.trim() || null,
         }
       );
 
@@ -1181,7 +1335,7 @@ export default function HoSoNhanVien({
   }
 
   // ===========================================
-  // THỐNG KÊ
+  // THỐNG KÊ KHEN THƯỞNG
   // ===========================================
 
   const soKhen = ghiNhans.filter(g =>
@@ -1193,7 +1347,8 @@ export default function HoSoNhanVien({
   ).length;
 
   const soChoDuyet = ghiNhans.filter(g =>
-    g.trangThai === "ChoDuyet"
+    g.trangThai === "ChoDuyet" ||
+    g.trangThai === "CanBoSung"
   ).length;
 
   const tongThuong = ghiNhans
@@ -1214,7 +1369,14 @@ export default function HoSoNhanVien({
     ) &&
     (
       locTrangThai === "all" ||
-      g.trangThai === locTrangThai
+      (
+        locTrangThai === "ChuaXuLy"
+          ? (
+              g.trangThai === "ChoDuyet" ||
+              g.trangThai === "CanBoSung"
+            )
+          : g.trangThai === locTrangThai
+      )
     )
   );
 
@@ -1238,7 +1400,8 @@ export default function HoSoNhanVien({
   ).length;
 
   const soDieuChinhDaDuyet = xacNhans.filter(
-    x => x.trangThai === "DaDuyet" &&
+    x =>
+      x.trangThai === "DaDuyet" &&
       !laTuDong(x)
   ).length;
 
@@ -1246,10 +1409,9 @@ export default function HoSoNhanVien({
     x => x.trangThai === "TuChoi"
   ).length;
 
-  // Tổng hợp giờ chấm công gốc, kể cả ca cũ
-  // không có ảnh/GPS, nhưng có giờ vào và ra.
-  // Đây là dữ liệu tham khảo, không thay thế
-  // kết quả tính lương chính thức từ Backend.
+  // ===========================================
+  // TỔNG HỢP GIỜ CHẤM CÔNG GỐC
+  // ===========================================
 
   const tongHopGoc = (() => {
     const result: {
@@ -1276,10 +1438,11 @@ export default function HoSoNhanVien({
       "T00:00:00Z"
     );
 
-    const cuoiKy = Date.parse(
-      gioCong.denNgay.slice(0, 10) +
-      "T00:00:00Z"
-    ) + 86400000;
+    const cuoiKy =
+      Date.parse(
+        gioCong.denNgay.slice(0, 10) +
+        "T00:00:00Z"
+      ) + 86400000;
 
     const seen = new Set<string>();
 
@@ -1297,6 +1460,7 @@ export default function HoSoNhanVien({
         `${ca.maChamCongVao}-${ca.maChamCongRa}`;
 
       if (seen.has(key)) continue;
+
       seen.add(key);
 
       const start = Math.max(
@@ -1312,13 +1476,14 @@ export default function HoSoNhanVien({
       if (end <= start) continue;
 
       intervals.push({ start, end });
+
       soCa++;
     }
 
-    intervals.sort((a, b) => a.start - b.start);
+    intervals.sort(
+      (a, b) => a.start - b.start
+    );
 
-    // Gộp khoảng thời gian giao nhau để thống kê
-    // không cộng hai lần cùng một khoảng giờ.
     const merged: {
       start: number;
       end: number;
@@ -1327,11 +1492,15 @@ export default function HoSoNhanVien({
     for (const interval of intervals) {
       const last = merged[merged.length - 1];
 
-      if (last && interval.start < last.end) {
+      if (
+        last &&
+        interval.start < last.end
+      ) {
         last.end = Math.max(
           last.end,
           interval.end
         );
+
       } else {
         merged.push({ ...interval });
       }
@@ -1347,9 +1516,9 @@ export default function HoSoNhanVien({
           .toISOString()
           .slice(0, 10);
 
-        const midnight = Date.parse(
-          day + "T00:00:00Z"
-        ) + 86400000;
+        const midnight =
+          Date.parse(day + "T00:00:00Z") +
+          86400000;
 
         const stop = Math.min(
           item.end,
@@ -1369,7 +1538,9 @@ export default function HoSoNhanVien({
       }
     }
 
-    for (const [date, seconds] of days.entries()) {
+    for (
+      const [date, seconds] of days.entries()
+    ) {
       if (seconds > 0) {
         result.push({
           ngay: date,
@@ -1378,8 +1549,8 @@ export default function HoSoNhanVien({
       }
     }
 
-    result.sort((a, b) =>
-      a.ngay.localeCompare(b.ngay)
+    result.sort(
+      (a, b) => a.ngay.localeCompare(b.ngay)
     );
 
     const months = Array.from(
@@ -1393,10 +1564,12 @@ export default function HoSoNhanVien({
 
         return {
           thang: month,
+
           soGiay: rows.reduce(
             (sum, d) => sum + d.soGiay,
             0
           ),
+
           soNgayLam: rows.length,
         };
       }
@@ -1407,6 +1580,7 @@ export default function HoSoNhanVien({
         (sum, d) => sum + d.soGiay,
         0
       ),
+
       soNgay: result.length,
       soCa,
       ngay: result,
@@ -1419,27 +1593,42 @@ export default function HoSoNhanVien({
       ca.trangThai !== "DangLam" &&
       !caDuGio(ca)
     ).length || 0;
-
-  // ===========================================
-  // RENDER
-  // ===========================================
-
-  return (
+      return (
     <div className="hs-overlay">
-
       <div
         className="hs-container"
         role="dialog"
         aria-modal="true"
         aria-label="Hồ sơ nhân viên"
       >
-
-        {/* HEADER */}
-
         <header className="hs-header">
           <div className="hs-brand">
             RestoRevenue <span>AI</span>
           </div>
+
+          {dieuHuong.tuBangLuong && (
+            <button
+              type="button"
+              className="hs-btn light"
+              disabled={saving || canTaiLai}
+              onClick={() => {
+                const [year, month] =
+                  dieuHuong.ky.split("-");
+
+                const params = new URLSearchParams({
+                  maNhanVien: String(nhanVien.maNhanVien),
+                  thang: String(Number(month)),
+                  nam: year,
+                });
+
+                window.location.assign(
+                  `/bang-luong?${params.toString()}`
+                );
+              }}
+            >
+              ← Quay lại bảng lương
+            </button>
+          )}
 
           <button
             className="hs-btn light"
@@ -1449,8 +1638,6 @@ export default function HoSoNhanVien({
             ← Danh sách nhân viên
           </button>
         </header>
-
-        {/* HỒ SƠ */}
 
         <section className="hs-hero">
           <div className="hs-avatar">
@@ -1473,9 +1660,6 @@ export default function HoSoNhanVien({
         </section>
 
         <main className="hs-main">
-
-          {/* TABS */}
-
           <div className="hs-tabs">
             <button
               className={
@@ -1537,9 +1721,7 @@ export default function HoSoNhanVien({
             </section>
           )}
 
-          {/* ===================================
-              TAB 1: CHẤM CÔNG
-          =================================== */}
+          {/* TAB 1: CHẤM CÔNG */}
 
           {tab === "cham-cong" && (
             <>
@@ -1575,8 +1757,7 @@ export default function HoSoNhanVien({
                       <button
                         key={value}
                         className={
-                          cheDo === value
-                            ? "active" : ""
+                          cheDo === value ? "active" : ""
                         }
                         disabled={saving || canTaiLai}
                         onClick={() => setCheDo(value)}
@@ -1588,7 +1769,6 @@ export default function HoSoNhanVien({
                 </div>
 
                 <div className="hs-period-picker">
-
                   {cheDo === "thang" ? (
                     <label>
                       Chọn tháng
@@ -1598,10 +1778,9 @@ export default function HoSoNhanVien({
                         value={ngay.slice(0, 7)}
                         disabled={saving || canTaiLai}
                         onChange={e => {
-                          if (e.target.value)
-                            setNgay(
-                              e.target.value + "-01"
-                            );
+                          if (e.target.value) {
+                            setNgay(e.target.value + "-01");
+                          }
                         }}
                       />
                     </label>
@@ -1614,17 +1793,13 @@ export default function HoSoNhanVien({
                         value={ngay.slice(0, 4)}
                         disabled={saving || canTaiLai}
                         onChange={e =>
-                          setNgay(
-                            e.target.value + "-01-01"
-                          )
+                          setNgay(e.target.value + "-01-01")
                         }
                       >
                         {Array.from(
                           { length: 21 },
                           (_, i) =>
-                            Number(
-                              homNay().slice(0, 4)
-                            ) - i
+                            Number(homNay().slice(0, 4)) - i
                         ).map(y => (
                           <option key={y} value={y}>
                             {y}
@@ -1644,8 +1819,9 @@ export default function HoSoNhanVien({
                         value={ngay}
                         disabled={saving || canTaiLai}
                         onChange={e => {
-                          if (e.target.value)
+                          if (e.target.value) {
                             setNgay(e.target.value);
+                          }
                         }}
                       />
                     </label>
@@ -1676,9 +1852,6 @@ export default function HoSoNhanVien({
 
               ) : gioCong && (
                 <>
-
-                  {/* THỐNG KÊ */}
-
                   <div className="hs-stats">
                     {[
                       [
@@ -1713,8 +1886,6 @@ export default function HoSoNhanVien({
                       </div>
                     ))}
                   </div>
-
-                  {/* THEO NĂM */}
 
                   {cheDo === "nam" && (
                     <section className="hs-panel">
@@ -1755,8 +1926,6 @@ export default function HoSoNhanVien({
                     </section>
                   )}
 
-                  {/* THEO NGÀY */}
-
                   {(cheDo === "tuan" ||
                     cheDo === "thang") && (
                     <section className="hs-panel">
@@ -1784,13 +1953,13 @@ export default function HoSoNhanVien({
                         ))}
 
                         {!tongHopGoc.ngay.length && (
-                          <p>Chưa có ca đủ giờ vào và ra.</p>
+                          <p>
+                            Chưa có ca đủ giờ vào và ra.
+                          </p>
                         )}
                       </div>
                     </section>
                   )}
-
-                  {/* CHI TIẾT TỪNG CA */}
 
                   <section className="hs-panel">
                     <div className="hs-heading">
@@ -1798,8 +1967,8 @@ export default function HoSoNhanVien({
                         <h2>Chi tiết chấm công</h2>
 
                         <p>
-                          Kiểm tra giờ làm,
-                          minh chứng và trạng thái đồng bộ.
+                          Kiểm tra giờ làm, minh chứng
+                          và trạng thái đồng bộ.
                         </p>
                       </div>
                     </div>
@@ -1854,9 +2023,11 @@ export default function HoSoNhanVien({
                                   </td>
 
                                   <td>
-                                    <span className={
-                                      `hs-tag ${ca.trangThai}`
-                                    }>
+                                    <span
+                                      className={
+                                        `hs-tag ${ca.trangThai}`
+                                      }
+                                    >
                                       {tenTrangThai(
                                         ca.trangThai
                                       )}
@@ -1870,16 +2041,16 @@ export default function HoSoNhanVien({
                                   </td>
 
                                   <td>
-                                    <span className={
-                                      `hs-tag ${
+                                    <span
+                                      className={`hs-tag ${
                                         confirmed?.trangThai ||
                                         (
                                           caDuGio(ca)
                                             ? "DayDuDuLieu"
                                             : "CanXacMinh"
                                         )
-                                      }`
-                                    }>
+                                      }`}
+                                    >
                                       {trangThaiTinhLuong(ca)}
                                     </span>
 
@@ -1952,9 +2123,7 @@ export default function HoSoNhanVien({
             </>
           )}
 
-          {/* ===================================
-              TAB 2: ĐIỀU CHỈNH GIỜ CÔNG
-          =================================== */}
+          {/* TAB 2: ĐIỀU CHỈNH GIỜ CÔNG */}
 
           {tab === "dieu-chinh" && (
             <>
@@ -1990,10 +2159,9 @@ export default function HoSoNhanVien({
                       value={thangDieuChinh}
                       disabled={saving || canTaiLai}
                       onChange={e => {
-                        if (e.target.value)
-                          setThangDieuChinh(
-                            e.target.value
-                          );
+                        if (e.target.value) {
+                          setThangDieuChinh(e.target.value);
+                        }
                       }}
                     />
                   </label>
@@ -2017,199 +2185,105 @@ export default function HoSoNhanVien({
 
               <div className="hs-stats">
                 {[
-                  ["Đã đồng bộ tự động", soTuDong],
-                  ["Chờ duyệt điều chỉnh", soCongChoDuyet],
+                  ["Đồng bộ tự động", soTuDong],
+                  ["Chờ duyệt", soCongChoDuyet],
                   ["Điều chỉnh đã duyệt", soDieuChinhDaDuyet],
-                  ["Đề xuất bị từ chối", soCongTuChoi],
+                  ["Đã từ chối", soCongTuChoi],
                 ].map(([label, value]) => (
                   <div className="hs-stat" key={label}>
                     <small>{label}</small>
-
-                    <strong>
-                      {loading ? "—" : value}
-                    </strong>
+                    <strong>{value}</strong>
                   </div>
                 ))}
               </div>
 
               <section className="hs-panel">
-                <h2>Lịch sử xử lý giờ công</h2>
+                <div className="hs-heading">
+                  <h2>Danh sách xác nhận giờ công</h2>
 
-                <div className="hs-filter">
                   <select
                     value={locDieuChinh}
+                    disabled={saving || canTaiLai}
                     onChange={e =>
                       setLocDieuChinh(e.target.value)
                     }
                   >
-                    <option value="all">
-                      Tất cả giờ công
-                    </option>
-
-                    <option value="TuDong">
-                      Hệ thống tự động
-                    </option>
-
-                    <option value="ThuCong">
-                      Điều chỉnh thủ công
-                    </option>
-
-                    <option value="ChoDuyet">
-                      Chờ duyệt
-                    </option>
-
-                    <option value="DaDuyet">
-                      Đã duyệt
-                    </option>
-
-                    <option value="TuChoi">
-                      Từ chối
-                    </option>
+                    <option value="all">Tất cả</option>
+                    <option value="TuDong">Tự động</option>
+                    <option value="ThuCong">Thủ công</option>
+                    <option value="ChoDuyet">Chờ duyệt</option>
+                    <option value="DaDuyet">Đã duyệt</option>
+                    <option value="TuChoi">Từ chối</option>
                   </select>
                 </div>
 
                 {loading ? (
                   <div className="hs-empty">
-                    Đang tải dữ liệu giờ công...
+                    Đang tải dữ liệu...
                   </div>
-
                 ) : (
-                  <div className="hs-record-grid">
-                    {dieuChinhHienThi.map(item => (
-                      <article
-                        className="hs-record"
-                        key={item.maXacNhan}
-                      >
-                        <div className="hs-record-top">
-                          <small>
-                            #{item.maXacNhan}
-                          </small>
+                  <div className="hs-table-wrap">
+                    <table className="hs-table">
+                      <thead>
+                        <tr>
+                          <th>Giờ vào đề xuất</th>
+                          <th>Giờ ra đề xuất</th>
+                          <th>Giờ công được duyệt</th>
+                          <th>Lý do</th>
+                          <th>Trạng thái</th>
+                        </tr>
+                      </thead>
 
-                          <span className={
-                            `hs-tag ${item.trangThai}`
-                          }>
-                            {laTuDong(item)
-                              ? "Tự động"
-                              : tenTrangThai(item.trangThai)}
-                          </span>
-                        </div>
+                      <tbody>
+                        {dieuChinhHienThi.map(item => (
+                          <tr key={item.maXacNhan}>
+                            <td>
+                              {gioVN(item.gioVaoDeXuat)}
+                            </td>
 
-                        <h3>
-                          {laTuDong(item)
-                            ? "◷ Giờ công tự động"
-                            : "◷ Điều chỉnh giờ công"}
-                        </h3>
+                            <td>
+                              {gioVN(item.gioRaDeXuat)}
+                            </td>
 
-                        <small>
-                          Ngày gửi: {gioVN(item.ngayTao)}
-                        </small>
-
-                        <small>
-                          Mã chi nhánh: {item.maChiNhanh}
-                        </small>
-
-                        <div className="hs-info">
-                          <strong>Chấm công gốc</strong>
-
-                          <p>
-                            Vào: {gioVN(item.gioVaoThucTe)}
-                          </p>
-
-                          <p>
-                            Ra: {gioVN(item.gioRaThucTe)}
-                          </p>
-                        </div>
-
-                        <div className="hs-info">
-                          <strong>
-                            {laTuDong(item)
-                              ? "Giờ công hệ thống ghi nhận"
-                              : "Giờ công đề xuất"}
-                          </strong>
-
-                          <p>
-                            Vào: {gioVN(item.gioVaoDeXuat)}
-                          </p>
-
-                          <p>
-                            Ra: {gioVN(item.gioRaDeXuat)}
-                          </p>
-
-                          <strong>
-                            {thoiLuong(
-                              Math.max(
-                                0,
-                                (
-                                  thoiGianMs(
-                                    item.gioRaDeXuat
-                                  ) -
-                                  thoiGianMs(
-                                    item.gioVaoDeXuat
+                            <td>
+                              {item.gioVaoDuocDuyet &&
+                              item.gioRaDuocDuyet
+                                ? thoiLuong(
+                                    (
+                                      thoiGianMs(item.gioRaDuocDuyet) -
+                                      thoiGianMs(item.gioVaoDuocDuyet)
+                                    ) / 1000
                                   )
-                                ) / 1000
-                              )
-                            )}
-                          </strong>
-                        </div>
+                                : "Chưa duyệt"}
+                            </td>
 
-                        <p>{item.lyDo}</p>
+                            <td>
+                              {item.lyDo}
 
-                        {item.trangThai === "DaDuyet" &&
-                          !laTuDong(item) && (
-                          <div className="hs-info">
-                            <strong>Giờ công được duyệt</strong>
-
-                            <p>
-                              Vào: {gioVN(
-                                item.gioVaoDuocDuyet
+                              {item.phanHoi && (
+                                <small className="hs-table-note">
+                                  {item.phanHoi}
+                                </small>
                               )}
-                            </p>
+                            </td>
 
-                            <p>
-                              Ra: {gioVN(
-                                item.gioRaDuocDuyet
-                              )}
-                            </p>
-                          </div>
-                        )}
-
-                        <div className="hs-reply">
-                          <strong>
-                            {laTuDong(item)
-                              ? "Ghi nhận hệ thống"
-                              : "Phản hồi của chủ quán"}
-                          </strong>
-
-                          <p>
-                            {item.phanHoi ||
-                              (
-                                item.trangThai === "ChoDuyet"
-                                  ? "Đang chờ xử lý."
-                                  : "Không có ghi chú."
-                              )}
-                          </p>
-
-                          {item.ngayDuyet && (
-                            <small>
-                              {gioVN(item.ngayDuyet)}
-                            </small>
-                          )}
-                        </div>
-
-                        {laChuQuan &&
-                          item.trangThai === "ChoDuyet" && (
-                          <div className="hs-info">
-                            Xét duyệt đề xuất tại
-                            Quản lý bảng lương
-                            → Xác nhận giờ công.
-                          </div>
-                        )}
-                      </article>
-                    ))}
+                            <td>
+                              <span
+                                className={`hs-tag ${item.trangThai}`}
+                              >
+                                {laTuDong(item)
+                                  ? "Đồng bộ tự động"
+                                  : tenTrangThai(item.trangThai)}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
 
                     {!dieuChinhHienThi.length && (
                       <div className="hs-empty">
-                        Chưa có bản ghi phù hợp.
+                        Không có đề xuất phù hợp.
                       </div>
                     )}
                   </div>
@@ -2218,33 +2292,30 @@ export default function HoSoNhanVien({
             </>
           )}
 
-          {/* ===================================
-              TAB 3: KHEN THƯỞNG VÀ VI PHẠM
-          =================================== */}
+          {/* TAB 3: KHEN THƯỞNG & VI PHẠM */}
 
           {tab === "ghi-nhan" && (
             <>
               <section className="hs-panel">
                 <div className="hs-heading">
                   <div>
-                    <small>ĐÁNH GIÁ NHÂN SỰ</small>
-
+                    <small>QUẢN LÝ NHÂN SỰ</small>
                     <h2>Khen thưởng & vi phạm</h2>
 
                     <p>
-                      Theo dõi các ghi nhận theo tháng.
+                      Theo dõi thành tích, báo cáo
+                      và kết quả xét duyệt của nhân viên.
                     </p>
                   </div>
 
                   {coQuyenGhiNhan && (
                     <button
                       className="hs-btn primary"
-                      disabled={khoaGhi || hienForm}
+                      disabled={khoaGhi}
                       onClick={() => {
-                        setHienForm(true);
-                        setNgaySuViec(homNay());
                         setLoi("");
                         setThongBao("");
+                        setHienForm(true);
                       }}
                     >
                       + Tạo ghi nhận
@@ -2252,17 +2323,27 @@ export default function HoSoNhanVien({
                   )}
                 </div>
 
+                {dieuHuong.moThuong && (
+                  <div className="hs-info">
+                    Bạn đang xử lý đề xuất thưởng
+                    từ bảng lương kỳ {dieuHuong.ky}.
+                    Sau khi xét duyệt, hãy quay lại
+                    bảng lương để cập nhật bản nháp.
+                  </div>
+                )}
+
                 <div className="hs-period-picker">
                   <label>
-                    Tháng đánh giá
+                    Tháng theo dõi
 
                     <input
                       type="month"
                       value={thang}
                       disabled={saving || canTaiLai}
                       onChange={e => {
-                        if (e.target.value)
+                        if (e.target.value) {
                           setThang(e.target.value);
+                        }
                       }}
                     />
                   </label>
@@ -2272,316 +2353,209 @@ export default function HoSoNhanVien({
                     disabled={saving || loading}
                     onClick={lamMoi}
                   >
-                    ↻ Đồng bộ
+                    ↻ Làm mới
                   </button>
                 </div>
               </section>
 
               <div className="hs-stats">
                 {[
-                  ["Lượt khen thưởng", soKhen],
-                  ["Lượt ghi nhận vi phạm", soViPham],
-                  ["Chờ xét duyệt", soChoDuyet],
-                  ["Thưởng đã duyệt", tien(tongThuong)],
-                ].map(([label, value]) => (
-                  <div className="hs-stat" key={label}>
+                  ["Khen thưởng", soKhen],
+                  ["Vi phạm", soViPham],
+                  ["Chưa xử lý", soChoDuyet],
+                  ["Tổng thưởng đã duyệt", tien(tongThuong)],
+                ].map(([label, value], i) => (
+                  <div
+                    key={label}
+                    className={`hs-stat ${
+                      i === 2 ? "warning" : ""
+                    }`}
+                  >
                     <small>{label}</small>
-
-                    <strong>
-                      {loading ? "—" : value}
-                    </strong>
+                    <strong>{value}</strong>
                   </div>
                 ))}
               </div>
 
-              {/* FORM GỬI ĐỀ XUẤT */}
-
-              {hienForm && coQuyenGhiNhan && (
-                <section className="hs-panel hs-form">
-                  <h2>Tạo báo cáo nhân viên</h2>
-
-                  <div className="hs-periods">
-                    <button
-                      className={
-                        loai === "KhenThuong"
-                          ? "active" : ""
-                      }
-                      disabled={saving}
-                      onClick={() =>
-                        setLoai("KhenThuong")
-                      }
-                    >
-                      ☆ Đề xuất thưởng
-                    </button>
-
-                    <button
-                      className={
-                        loai === "ViPham"
-                          ? "active" : ""
-                      }
-                      disabled={saving}
-                      onClick={() =>
-                        setLoai("ViPham")
-                      }
-                    >
-                      ! Ghi nhận vi phạm
-                    </button>
-                  </div>
-
-                  <label>
-                    Ngày xảy ra sự việc
-
-                    <input
-                      type="date"
-                      max={homNay()}
-                      value={ngaySuViec}
-                      disabled={saving}
-                      onChange={e =>
-                        setNgaySuViec(e.target.value)
-                      }
-                    />
-                  </label>
-
-                  <label>
-                    Nội dung ghi nhận
-
-                    <textarea
-                      rows={5}
-                      maxLength={2000}
-                      value={noiDung}
-                      disabled={saving}
-                      onChange={e =>
-                        setNoiDung(e.target.value)
-                      }
-                      placeholder="Nhập lý do và tình huống thực tế..."
-                    />
-                  </label>
-
-                  {loai === "KhenThuong" ? (
-                    <label>
-                      Tiền thưởng đề xuất (VNĐ)
-
-                      <input
-                        type="number"
-                        min="0"
-                        max="100000000"
-                        value={tienThuong}
-                        disabled={saving}
-                        onChange={e =>
-                          setTienThuong(e.target.value)
-                        }
-                        placeholder="200000"
-                      />
-
-                      <small>
-                        {tien(Number(tienThuong) || 0)}
-                      </small>
-                    </label>
-
-                  ) : (
-                    <label>
-                      Hướng xử lý đề xuất
-
-                      <textarea
-                        rows={3}
-                        maxLength={1000}
-                        value={huongXuLy}
-                        disabled={saving}
-                        onChange={e =>
-                          setHuongXuLy(e.target.value)
-                        }
-                      />
-                    </label>
-                  )}
-
-                  <div className="hs-info">
-                    Báo cáo sẽ được gửi tới chủ quán
-                    để xem xét và phê duyệt.
-                    Tiền thưởng được duyệt sẽ được
-                    tổng hợp vào bảng lương tháng tương ứng.
-                    Vi phạm không tự động trừ lương.
-                  </div>
-
-                  <div className="hs-actions">
-                    <button
-                      className="hs-btn outline"
-                      disabled={saving}
-                      onClick={() => setHienForm(false)}
-                    >
-                      Hủy
-                    </button>
-
-                    <button
-                      className="hs-btn primary"
-                      disabled={
-                        khoaGhi || !noiDung.trim()
-                      }
-                      onClick={() => void guiBaoCao()}
-                    >
-                      {saving
-                        ? "Đang gửi..."
-                        : "✓ Gửi chủ quán"}
-                    </button>
-                  </div>
-                </section>
-              )}
-
-              {/* DANH SÁCH GHI NHẬN */}
-
               <section className="hs-panel">
-                <h2>Lịch sử đánh giá</h2>
+                <div className="hs-heading">
+                  <h2>Danh sách ghi nhận</h2>
+                </div>
 
-                <div className="hs-filter">
-                  <select
-                    value={locLoai}
-                    onChange={e =>
-                      setLocLoai(e.target.value)
-                    }
-                  >
-                    <option value="all">Tất cả loại</option>
+                <div className="hs-period-picker">
+                  <label>
+                    Loại ghi nhận
 
-                    <option value="KhenThuong">
-                      Khen thưởng
-                    </option>
+                    <select
+                      value={locLoai}
+                      disabled={saving}
+                      onChange={e =>
+                        setLocLoai(e.target.value)
+                      }
+                    >
+                      <option value="all">
+                        Tất cả loại
+                      </option>
 
-                    <option value="ViPham">
-                      Vi phạm
-                    </option>
-                  </select>
+                      <option value="KhenThuong">
+                        Khen thưởng
+                      </option>
 
-                  <select
-                    value={locTrangThai}
-                    onChange={e =>
-                      setLocTrangThai(e.target.value)
-                    }
-                  >
-                    <option value="all">
-                      Tất cả trạng thái
-                    </option>
+                      <option value="ViPham">
+                        Vi phạm
+                      </option>
+                    </select>
+                  </label>
 
-                    <option value="ChoDuyet">
-                      Chờ duyệt
-                    </option>
+                  <label>
+                    Trạng thái
 
-                    <option value="DaDuyet">
-                      Đã duyệt
-                    </option>
+                    <select
+                      value={locTrangThai}
+                      disabled={saving}
+                      onChange={e =>
+                        setLocTrangThai(e.target.value)
+                      }
+                    >
+                      <option value="all">
+                        Tất cả trạng thái
+                      </option>
 
-                    <option value="TuChoi">
-                      Từ chối
-                    </option>
+                      <option value="ChuaXuLy">
+                        Chưa xử lý
+                      </option>
 
-                    <option value="CanBoSung">
-                      Cần bổ sung
-                    </option>
-                  </select>
+                      <option value="ChoDuyet">
+                        Chờ duyệt
+                      </option>
+
+                      <option value="CanBoSung">
+                        Cần bổ sung
+                      </option>
+
+                      <option value="DaDuyet">
+                        Đã duyệt
+                      </option>
+
+                      <option value="TuChoi">
+                        Từ chối
+                      </option>
+                    </select>
+                  </label>
                 </div>
 
                 {loading ? (
                   <div className="hs-empty">
-                    Đang đồng bộ báo cáo...
+                    Đang tải danh sách ghi nhận...
                   </div>
-
                 ) : (
-                  <div className="hs-record-grid">
-                    {ghiNhanHienThi.map(g => (
-                      <article
-                        className="hs-record"
-                        key={g.maGhiNhan}
-                      >
-                        <div className="hs-record-top">
-                          <small>#{g.maGhiNhan}</small>
+                  <div className="hs-table-wrap">
+                    <table className="hs-table">
+                      <thead>
+                        <tr>
+                          <th>Ngày sự việc</th>
+                          <th>Loại ghi nhận</th>
+                          <th>Nội dung</th>
+                          <th>Người tạo</th>
+                          <th>Tiền thưởng</th>
+                          <th>Trạng thái</th>
+                          <th>Thao tác</th>
+                        </tr>
+                      </thead>
 
-                          <span className={
-                            `hs-tag ${g.trangThai}`
-                          }>
-                            {tenTrangThai(g.trangThai)}
-                          </span>
-                        </div>
+                      <tbody>
+                        {ghiNhanHienThi.map(g => (
+                          <tr key={g.maGhiNhan}>
+                            <td>
+                              {ngayVN(g.ngaySuViec)}
+                            </td>
 
-                        <h3>
-                          {g.loaiGhiNhan === "KhenThuong"
-                            ? "☆ Khen thưởng"
-                            : "! Ghi nhận vi phạm"}
-                        </h3>
+                            <td>
+                              {g.loaiGhiNhan === "KhenThuong"
+                                ? "Khen thưởng"
+                                : "Vi phạm"}
+                            </td>
 
-                        <small>
-                          Sự việc: {ngayVN(g.ngaySuViec)}
-                        </small>
+                            <td>
+                              <strong>{g.noiDung}</strong>
 
-                        <small>
-                          Người gửi: {g.nguoiTao}
-                        </small>
-
-                        <p>{g.noiDung}</p>
-
-                        {g.loaiGhiNhan === "KhenThuong" ? (
-                          <div className="hs-money">
-                            <small>Mức thưởng đề xuất</small>
-
-                            <strong>
-                              {tien(g.tienThuongDeXuat)}
-                            </strong>
-
-                            {g.trangThai === "DaDuyet" && (
-                              <>
-                                <small>Thưởng đã duyệt</small>
-
-                                <strong>
-                                  {tien(
-                                    g.tienThuongDuocDuyet || 0
-                                  )}
-                                </strong>
-                              </>
-                            )}
-                          </div>
-
-                        ) : (
-                          <div className="hs-info">
-                            <strong>Hướng xử lý</strong>
-                            <p>{g.huongXuLy}</p>
-                          </div>
-                        )}
-
-                        <div className="hs-reply">
-                          <strong>
-                            Phản hồi của chủ quán
-                          </strong>
-
-                          <p>
-                            {g.phanHoiChuQuan ||
-                              (
-                                g.trangThai === "ChoDuyet"
-                                  ? "Chưa có phản hồi."
-                                  : "Không có ghi chú."
+                              {g.huongXuLy && (
+                                <small className="hs-table-note">
+                                  Hướng xử lý: {g.huongXuLy}
+                                </small>
                               )}
-                          </p>
 
-                          {g.nguoiDuyet && (
-                            <small>
-                              {g.nguoiDuyet}
-                              {" · "}
-                              {gioVN(g.ngayDuyet)}
-                            </small>
-                          )}
-                        </div>
+                              {g.phanHoiChuQuan && (
+                                <small className="hs-table-note">
+                                  Phản hồi: {g.phanHoiChuQuan}
+                                </small>
+                              )}
+                            </td>
 
-                        {laChuQuan &&
-                          g.trangThai === "ChoDuyet" && (
-                            <button
-                              className="hs-btn primary"
-                              disabled={khoaGhi}
-                              onClick={() => moDuyet(g)}
-                            >
-                              Xét duyệt báo cáo
-                            </button>
-                        )}
-                      </article>
-                    ))}
+                            <td>{g.nguoiTao}</td>
+
+                            <td>
+                              {g.loaiGhiNhan === "KhenThuong"
+                                ? (
+                                  <>
+                                    <strong>
+                                      {tien(
+                                        g.tienThuongDuocDuyet ??
+                                        g.tienThuongDeXuat
+                                      )}
+                                    </strong>
+
+                                    <small className="hs-table-note">
+                                      {g.trangThai === "DaDuyet"
+                                        ? "Đã duyệt"
+                                        : "Đề xuất"}
+                                    </small>
+                                  </>
+                                )
+                                : "—"}
+                            </td>
+
+                            <td>
+                              <span
+                                className={`hs-tag ${g.trangThai}`}
+                              >
+                                {tenTrangThai(g.trangThai)}
+                              </span>
+
+                              {g.nguoiDuyet && (
+                                <small className="hs-table-note">
+                                  Duyệt bởi: {g.nguoiDuyet}
+                                </small>
+                              )}
+                            </td>
+
+                            <td>
+                              {laChuQuan &&
+                                (
+                                  g.trangThai === "ChoDuyet" ||
+                                  g.trangThai === "CanBoSung"
+                                ) && (
+                                  <button
+                                    className="hs-btn primary"
+                                    disabled={khoaGhi}
+                                    onClick={() => moDuyet(g)}
+                                  >
+                                    {g.trangThai === "CanBoSung"
+                                      ? "Tiếp tục xét duyệt"
+                                      : "Xét duyệt báo cáo"}
+                                  </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
 
                     {!ghiNhanHienThi.length && (
                       <div className="hs-empty">
-                        Chưa có báo cáo phù hợp.
+                        {locTrangThai === "ChuaXuLy"
+                          ? "Không còn đề xuất phù hợp cần xử lý."
+                          : "Không có ghi nhận trong kỳ này."}
                       </div>
                     )}
                   </div>
@@ -2591,184 +2565,18 @@ export default function HoSoNhanVien({
           )}
         </main>
 
-        {/* =====================================
-            MODAL ĐIỀU CHỈNH GIỜ CÔNG
-        ===================================== */}
-
-        {formDieuChinh && coQuyenDieuChinh && (
-          <div className="hs-inner-overlay">
-            <div
-              className="hs-inner-modal hs-form"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Điều chỉnh giờ công"
-            >
-              <h2>Bổ sung giờ công</h2>
-
-              <div className="hs-info">
-                <strong>{nhanVien.hoTen}</strong>
-                <p>{nhanVien.tenChiNhanh}</p>
-
-                <p>
-                  Mã chấm công vào:
-                  {" "}
-                  {formDieuChinh.maChamCongVao ??
-                    "Chưa có"}
-                </p>
-
-                <p>
-                  Mã chấm công ra:
-                  {" "}
-                  {formDieuChinh.maChamCongRa ??
-                    "Chưa có"}
-                </p>
-              </div>
-
-              {loi && (
-                <div className="hs-alert error">
-                  {loi}
-                </div>
-              )}
-
-              <label>
-                Giờ vào đề xuất *
-
-                <input
-                  type="datetime-local"
-                  step="1"
-                  max={gioHienTai()}
-                  value={formDieuChinh.gioVaoDeXuat}
-                  disabled={saving}
-                  onChange={e =>
-                    setFormDieuChinh(previous =>
-                      previous
-                        ? {
-                            ...previous,
-                            gioVaoDeXuat: e.target.value,
-                          }
-                        : null
-                    )
-                  }
-                />
-              </label>
-
-              <label>
-                Giờ ra đề xuất *
-
-                <input
-                  type="datetime-local"
-                  step="1"
-                  max={gioHienTai()}
-                  value={formDieuChinh.gioRaDeXuat}
-                  disabled={saving}
-                  onChange={e =>
-                    setFormDieuChinh(previous =>
-                      previous
-                        ? {
-                            ...previous,
-                            gioRaDeXuat: e.target.value,
-                          }
-                        : null
-                    )
-                  }
-                />
-              </label>
-
-              {formDieuChinh.gioVaoDeXuat &&
-                formDieuChinh.gioRaDeXuat &&
-                thoiGianMs(
-                  formDieuChinh.gioRaDeXuat
-                ) >
-                thoiGianMs(
-                  formDieuChinh.gioVaoDeXuat
-                ) && (
-                  <div className="hs-info">
-                    <strong>
-                      Thời gian làm việc đề xuất:
-                      {" "}
-                      {thoiLuong(
-                        (
-                          thoiGianMs(
-                            formDieuChinh.gioRaDeXuat
-                          ) -
-                          thoiGianMs(
-                            formDieuChinh.gioVaoDeXuat
-                          )
-                        ) / 1000
-                      )}
-                    </strong>
-                  </div>
-              )}
-
-              <label>
-                Lý do bổ sung hoặc điều chỉnh *
-
-                <textarea
-                  rows={4}
-                  maxLength={1000}
-                  value={formDieuChinh.lyDo}
-                  disabled={saving}
-                  placeholder="Ví dụ: Nhân viên quên chấm công ra, quản lý đã kiểm tra giờ làm thực tế..."
-                  onChange={e =>
-                    setFormDieuChinh(previous =>
-                      previous
-                        ? {
-                            ...previous,
-                            lyDo: e.target.value,
-                          }
-                        : null
-                    )
-                  }
-                />
-              </label>
-
-              <div className="hs-info">
-                Đề xuất được gửi cho chủ quán xét duyệt.
-                Không thay đổi giờ chấm công ban đầu.
-                Ca thiếu cả hai lượt chấm công sẽ được
-                ghi nhận là ca bổ sung thủ công.
-              </div>
-
-              <div className="hs-actions">
-                <button
-                  className="hs-btn outline"
-                  disabled={saving}
-                  onClick={() => {
-                    setFormDieuChinh(null);
-                    setLoi("");
-                  }}
-                >
-                  Hủy
-                </button>
-
-                <button
-                  className="hs-btn primary"
-                  disabled={
-                    khoaGhi ||
-                    !formDieuChinh.gioVaoDeXuat ||
-                    !formDieuChinh.gioRaDeXuat ||
-                    !formDieuChinh.lyDo.trim()
-                  }
-                  onClick={() => void guiDieuChinh()}
-                >
-                  {saving
-                    ? "Đang gửi..."
-                    : "✓ Gửi chủ quán"}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* =====================================
-            MODAL ẢNH CHẤM CÔNG
-        ===================================== */}
+        {/* HỘP THOẠI XEM ẢNH CHẤM CÔNG */}
 
         {xemCa && (
-          <div className="hs-inner-overlay">
-            <div className="hs-inner-modal">
+          <div className="hs-overlay">
+            <div
+              className="hs-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Minh chứng chấm công"
+            >
               <div className="hs-heading">
-                <h2>Ảnh xác thực chấm công</h2>
+                <h2>Minh chứng chấm công</h2>
 
                 <button
                   className="hs-btn outline"
@@ -2781,14 +2589,14 @@ export default function HoSoNhanVien({
               <div className="hs-photo-grid">
                 <AnhXacThuc
                   id={xemCa.maChamCongVao}
-                  label="Chấm công vào ca"
+                  label="Ảnh vào ca"
                   thoiGian={xemCa.gioVao}
                   khoangCach={xemCa.khoangCachVao}
                 />
 
                 <AnhXacThuc
                   id={xemCa.maChamCongRa}
-                  label="Chấm công ra ca"
+                  label="Ảnh ra ca"
                   thoiGian={xemCa.gioRa}
                   khoangCach={xemCa.khoangCachRa}
                 />
@@ -2799,122 +2607,438 @@ export default function HoSoNhanVien({
                   {xemCa.ghiChu}
                 </div>
               )}
+
+              {coTheDieuChinh(xemCa) && (
+                <button
+                  className="hs-btn primary"
+                  onClick={() => moDieuChinh(xemCa)}
+                >
+                  Bổ sung giờ công
+                </button>
+              )}
             </div>
           </div>
         )}
 
-        {/* =====================================
-            MODAL XÉT DUYỆT KHEN THƯỞNG
-        ===================================== */}
+        {/* FORM BỔ SUNG GIỜ CÔNG */}
 
-        {dangDuyet && laChuQuan && (
-          <div className="hs-inner-overlay">
-            <div className="hs-inner-modal hs-form">
-              <h2>Xét duyệt báo cáo</h2>
+        {formDieuChinh && (
+          <div className="hs-overlay">
+            <section
+              className="hs-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Bổ sung giờ công"
+            >
+              <div className="hs-heading">
+                <h2>Bổ sung giờ công</h2>
 
-              <div className="hs-info">
-                <strong>{nhanVien.hoTen}</strong>
-
-                <p>{dangDuyet.noiDung}</p>
-
-                {dangDuyet.loaiGhiNhan === "KhenThuong" && (
-                  <p>
-                    Đề xuất: {
-                      tien(dangDuyet.tienThuongDeXuat)
-                    }
-                  </p>
-                )}
+                <button
+                  className="hs-btn outline"
+                  disabled={saving}
+                  onClick={() => setFormDieuChinh(null)}
+                >
+                  Đóng
+                </button>
               </div>
 
               {loi && (
-                <div className="hs-alert error">{loi}</div>
+                <div className="hs-alert error">
+                  {loi}
+                </div>
               )}
 
-              <label>
-                Quyết định
+              <form
+                className="hs-form"
+                onSubmit={e => {
+                  e.preventDefault();
+                  void guiDieuChinh();
+                }}
+              >
+                <label>
+                  Giờ vào đề xuất
 
-                <select
-                  value={quyetDinh}
+                  <input
+                    type="datetime-local"
+                    step="1"
+                    required
+                    disabled={saving}
+                    value={formDieuChinh.gioVaoDeXuat}
+                    onChange={e =>
+                      setFormDieuChinh({
+                        ...formDieuChinh,
+                        gioVaoDeXuat: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Giờ ra đề xuất
+
+                  <input
+                    type="datetime-local"
+                    step="1"
+                    required
+                    disabled={saving}
+                    value={formDieuChinh.gioRaDeXuat}
+                    onChange={e =>
+                      setFormDieuChinh({
+                        ...formDieuChinh,
+                        gioRaDeXuat: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Lý do điều chỉnh
+
+                  <textarea
+                    required
+                    disabled={saving}
+                    value={formDieuChinh.lyDo}
+                    onChange={e =>
+                      setFormDieuChinh({
+                        ...formDieuChinh,
+                        lyDo: e.target.value,
+                      })
+                    }
+                    placeholder="Nhập lý do bổ sung giờ công..."
+                  />
+                </label>
+
+                <div className="hs-actions">
+                  <button
+                    type="button"
+                    className="hs-btn outline"
+                    disabled={saving}
+                    onClick={() => setFormDieuChinh(null)}
+                  >
+                    Hủy
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="hs-btn primary"
+                    disabled={khoaGhi}
+                  >
+                    {saving
+                      ? "Đang gửi..."
+                      : "Gửi đề xuất"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
+
+        {/* FORM TẠO KHEN THƯỞNG / VI PHẠM */}
+
+        {hienForm && (
+          <div className="hs-overlay">
+            <section
+              className="hs-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Tạo ghi nhận nhân viên"
+            >
+              <div className="hs-heading">
+                <h2>Tạo ghi nhận nhân viên</h2>
+
+                <button
+                  className="hs-btn outline"
                   disabled={saving}
-                  onChange={e =>
-                    setQuyetDinh(e.target.value)
-                  }
+                  onClick={() => setHienForm(false)}
                 >
-                  <option value="DaDuyet">
-                    Phê duyệt
-                  </option>
+                  Đóng
+                </button>
+              </div>
 
-                  <option value="TuChoi">
-                    Từ chối
-                  </option>
+              {loi && (
+                <div className="hs-alert error">
+                  {loi}
+                </div>
+              )}
 
-                  <option value="CanBoSung">
-                    Yêu cầu bổ sung
-                  </option>
-                </select>
-              </label>
+              <form
+                className="hs-form"
+                onSubmit={e => {
+                  e.preventDefault();
+                  void guiBaoCao();
+                }}
+              >
+                <label>
+                  Loại ghi nhận
 
-              {quyetDinh === "DaDuyet" &&
-                dangDuyet.loaiGhiNhan === "KhenThuong" && (
+                  <select
+                    value={loai}
+                    disabled={saving}
+                    onChange={e =>
+                      setLoai(e.target.value)
+                    }
+                  >
+                    <option value="KhenThuong">
+                      Khen thưởng
+                    </option>
+
+                    <option value="ViPham">
+                      Vi phạm
+                    </option>
+                  </select>
+                </label>
+
+                <label>
+                  Ngày sự việc
+
+                  <input
+                    type="date"
+                    required
+                    max={homNay()}
+                    value={ngaySuViec}
+                    disabled={saving}
+                    onChange={e =>
+                      setNgaySuViec(e.target.value)
+                    }
+                  />
+                </label>
+
+                <label>
+                  Nội dung ghi nhận
+
+                  <textarea
+                    required
+                    disabled={saving}
+                    value={noiDung}
+                    onChange={e =>
+                      setNoiDung(e.target.value)
+                    }
+                    placeholder="Nhập nội dung ghi nhận..."
+                  />
+                </label>
+
+                {loai === "KhenThuong" ? (
                   <label>
-                    Tiền thưởng được duyệt
+                    Tiền thưởng đề xuất (VNĐ)
 
                     <input
                       type="number"
                       min="0"
                       max="100000000"
-                      value={tienDuyet}
+                      value={tienThuong}
                       disabled={saving}
                       onChange={e =>
-                        setTienDuyet(e.target.value)
+                        setTienThuong(e.target.value)
+                      }
+                      placeholder="0"
+                    />
+                  </label>
+                ) : (
+                  <label>
+                    Hướng xử lý
+
+                    <textarea
+                      required
+                      value={huongXuLy}
+                      disabled={saving}
+                      onChange={e =>
+                        setHuongXuLy(e.target.value)
                       }
                     />
                   </label>
-              )}
+                )}
 
-              <label>
-                Phản hồi của chủ quán
+                <div className="hs-actions">
+                  <button
+                    type="button"
+                    className="hs-btn outline"
+                    disabled={saving}
+                    onClick={() => setHienForm(false)}
+                  >
+                    Hủy
+                  </button>
 
-                <textarea
-                  rows={4}
-                  maxLength={1000}
-                  value={phanHoi}
-                  disabled={saving}
-                  onChange={e =>
-                    setPhanHoi(e.target.value)
-                  }
-                />
-              </label>
-
-              <div className="hs-actions">
-                <button
-                  className="hs-btn outline"
-                  disabled={saving}
-                  onClick={() => {
-                    setDangDuyet(null);
-                    setLoi("");
-                  }}
-                >
-                  Hủy
-                </button>
-
-                <button
-                  className="hs-btn primary"
-                  disabled={khoaGhi}
-                  onClick={() => void luuDuyet()}
-                >
-                  {saving
-                    ? "Đang lưu..."
-                    : "✓ Xác nhận quyết định"}
-                </button>
-              </div>
-            </div>
+                  <button
+                    type="submit"
+                    className="hs-btn primary"
+                    disabled={khoaGhi}
+                  >
+                    {saving
+                      ? "Đang gửi..."
+                      : "Gửi báo cáo"}
+                  </button>
+                </div>
+              </form>
+            </section>
           </div>
         )}
 
-        <footer className="hs-footer">
-          RestoRevenue AI — Quản trị nhân sự
-        </footer>
+        {/* FORM XÉT DUYỆT KHEN THƯỞNG */}
+
+        {dangDuyet && laChuQuan && (
+          <div className="hs-overlay">
+            <section
+              className="hs-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Xét duyệt báo cáo"
+            >
+              <div className="hs-heading">
+                <div>
+                  <small>XÉT DUYỆT NHÂN SỰ</small>
+
+                  <h2>
+                    {dangDuyet.loaiGhiNhan === "KhenThuong"
+                      ? "Xét duyệt khen thưởng"
+                      : "Xét duyệt vi phạm"}
+                  </h2>
+                </div>
+
+                <button
+                  className="hs-btn outline"
+                  disabled={saving}
+                  onClick={() => setDangDuyet(null)}
+                >
+                  Đóng
+                </button>
+              </div>
+
+              <div className="hs-info">
+                <p>
+                  <strong>Nhân viên:</strong>
+                  {" "}{nhanVien.hoTen}
+                </p>
+
+                <p>
+                  <strong>Ngày sự việc:</strong>
+                  {" "}{ngayVN(dangDuyet.ngaySuViec)}
+                </p>
+
+                <p>
+                  <strong>Nội dung:</strong>
+                  {" "}{dangDuyet.noiDung}
+                </p>
+
+                {dangDuyet.loaiGhiNhan === "KhenThuong" && (
+                  <p>
+                    <strong>Tiền thưởng đề xuất:</strong>
+                    {" "}{tien(dangDuyet.tienThuongDeXuat)}
+                  </p>
+                )}
+
+                {dangDuyet.huongXuLy && (
+                  <p>
+                    <strong>Hướng xử lý:</strong>
+                    {" "}{dangDuyet.huongXuLy}
+                  </p>
+                )}
+
+                {dangDuyet.phanHoiChuQuan && (
+                  <p>
+                    <strong>Phản hồi trước đó:</strong>
+                    {" "}{dangDuyet.phanHoiChuQuan}
+                  </p>
+                )}
+              </div>
+
+              {loi && (
+                <div className="hs-alert error">
+                  {loi}
+                </div>
+              )}
+
+              <form
+                className="hs-form"
+                onSubmit={e => {
+                  e.preventDefault();
+                  void luuDuyet();
+                }}
+              >
+                <label>
+                  Quyết định xét duyệt
+
+                  <select
+                    value={quyetDinh}
+                    disabled={saving}
+                    onChange={e =>
+                      setQuyetDinh(e.target.value)
+                    }
+                  >
+                    <option value="DaDuyet">
+                      Phê duyệt
+                    </option>
+
+                    <option value="TuChoi">
+                      Từ chối
+                    </option>
+
+                    <option value="CanBoSung">
+                      Yêu cầu bổ sung
+                    </option>
+                  </select>
+                </label>
+
+                {quyetDinh === "DaDuyet" &&
+                  dangDuyet.loaiGhiNhan === "KhenThuong" && (
+                    <label>
+                      Tiền thưởng được duyệt (VNĐ)
+
+                      <input
+                        type="number"
+                        min="0"
+                        max="100000000"
+                        required
+                        value={tienDuyet}
+                        disabled={saving}
+                        onChange={e =>
+                          setTienDuyet(e.target.value)
+                        }
+                      />
+                    </label>
+                  )}
+
+                <label>
+                  Phản hồi của chủ quán
+
+                  <textarea
+                    required={quyetDinh !== "DaDuyet"}
+                    value={phanHoi}
+                    disabled={saving}
+                    onChange={e =>
+                      setPhanHoi(e.target.value)
+                    }
+                    placeholder={
+                      quyetDinh === "DaDuyet"
+                        ? "Nhập ghi chú nếu cần..."
+                        : "Nhập lý do xét duyệt..."
+                    }
+                  />
+                </label>
+
+                <div className="hs-actions">
+                  <button
+                    type="button"
+                    className="hs-btn outline"
+                    disabled={saving}
+                    onClick={() => setDangDuyet(null)}
+                  >
+                    Hủy
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="hs-btn primary"
+                    disabled={khoaGhi}
+                  >
+                    {saving
+                      ? "Đang lưu..."
+                      : "Xác nhận quyết định"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -798,6 +798,20 @@ namespace RestoRevenue.API.Controllers
                 });
             }
 
+            // Khóa thay đổi đơn hàng khi VNPAY chưa có kết quả cuối cùng.
+            var dangChoVnPay = await _context.GiaoDichVnPays.AnyAsync(g =>
+                g.MaDonHang == donHang.MaDonHang &&
+                (g.TrangThai == "ChoThanhToan" ||
+                 g.TrangThai == "CanDoiSoat"));
+
+            if (dangChoVnPay)
+            {
+                return Conflict(new
+                {
+                    message = "Không thể gọi thêm món khi giao dịch VNPAY chưa được xác nhận."
+                });
+            }
+
             var thoiGianGoi =
                 DateTime.UtcNow;
 

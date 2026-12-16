@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,51 +13,102 @@ namespace RestoRevenue.API.Controllers
     public class DuBaoNguyenLieuController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
-        private readonly ForecastService _forecast;
+
+        private readonly DuBaoNguyenLieuService _service;
 
         public DuBaoNguyenLieuController(
             ApplicationDbContext context,
-            ForecastService forecast)
+            DuBaoNguyenLieuService service)
         {
             _context = context;
-            _forecast = forecast;
+            _service = service;
         }
 
-        // =============================================
-        // KIỂM TRA QUYỀN CHI NHÁNH
-        // =============================================
+        // ==========================================
+        // KIỂM TRA QUYỀN TRUY CẬP
+        // ==========================================
 
         private async Task<bool> CoQuyenChiNhanh(
-            int maChiNhanh)
+            int maChiNhanh,
+            CancellationToken cancellationToken)
         {
-            if (User.IsInRole("ChuQuan"))
-                return true;
-
             var claim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
-            if (!int.TryParse(claim, out var maTaiKhoan))
+            if (!int.TryParse(
+                claim,
+                out var maTaiKhoan))
+            {
+                return false;
+            }
+
+            var taiKhoan = await _context.TaiKhoans
+
+                .AsNoTracking()
+
+                .FirstOrDefaultAsync(
+                    x =>
+
+                        x.MaTaiKhoan == maTaiKhoan &&
+
+                        x.TrangThai,
+
+                    cancellationToken);
+
+            if (taiKhoan == null)
                 return false;
 
-            return await _context.NhanViens.AnyAsync(n =>
-                n.MaTaiKhoan == maTaiKhoan &&
-                n.MaChiNhanh == maChiNhanh &&
-                n.TrangThai);
+            if (
+                taiKhoan.VaiTro == "ChuQuan" &&
+
+                User.IsInRole("ChuQuan")
+            )
+            {
+                return true;
+            }
+
+            if (
+                taiKhoan.VaiTro != "QuanLyChiNhanh" ||
+
+                !User.IsInRole("QuanLyChiNhanh")
+            )
+            {
+                return false;
+            }
+
+            return await _context.NhanViens.AnyAsync(
+
+                n =>
+
+                    n.MaTaiKhoan == maTaiKhoan &&
+
+                    n.MaChiNhanh == maChiNhanh &&
+
+                    n.TrangThai &&
+
+                    n.ChiNhanh != null &&
+
+                    n.ChiNhanh.TrangThai,
+
+                cancellationToken);
         }
 
-        // =============================================
-        // DỰ BÁO NHU CẦU NGUYÊN LIỆU
-        // =============================================
+        // ==========================================
+        // DỰ BÁO NGUYÊN LIỆU
+        // ==========================================
 
         [HttpGet("du-bao")]
         public async Task<IActionResult> DuBao(
             [FromQuery] int maChiNhanh,
             [FromQuery] int soNgay = 7,
-            [FromQuery] int lichSu = 90)
+            [FromQuery] int lichSu = 180,
+            CancellationToken cancellationToken = default)
         {
-            if (soNgay != 7 &&
+            if (
+                soNgay != 7 &&
                 soNgay != 14 &&
-                soNgay != 30)
+                soNgay != 30
+            )
             {
                 return BadRequest(new
                 {
@@ -67,9 +117,11 @@ namespace RestoRevenue.API.Controllers
                 });
             }
 
-            if (lichSu != 90 &&
+            if (
+                lichSu != 90 &&
                 lichSu != 180 &&
-                lichSu != 365)
+                lichSu != 365
+            )
             {
                 return BadRequest(new
                 {
@@ -78,15 +130,26 @@ namespace RestoRevenue.API.Controllers
                 });
             }
 
-            if (!await CoQuyenChiNhanh(maChiNhanh))
+            if (!await CoQuyenChiNhanh(
+                maChiNhanh,
+                cancellationToken))
+            {
                 return Forbid();
+            }
 
-            var chiNhanh = await _context.ChiNhanhs
-                .AsNoTracking()
-                .FirstOrDefaultAsync(c =>
-                    c.MaChiNhanh == maChiNhanh);
+            var result = await _service.TinhAsync(
 
-            if (chiNhanh == null || !chiNhanh.TrangThai)
+                maChiNhanh,
+
+                soNgay,
+
+                lichSu,
+
+                true,
+
+                cancellationToken);
+
+            if (result == null)
             {
                 return NotFound(new
                 {
@@ -95,482 +158,88 @@ namespace RestoRevenue.API.Controllers
                 });
             }
 
-            // Không sử dụng dữ liệu tiêu dùng
-            // của ngày hôm nay để huấn luyện.
+            return Ok(result);
+        }
 
-            var ketThuc = DateTime.Today;
-            var batDau = ketThuc.AddDays(-lichSu);
+        // ==========================================
+        // DANH SÁCH NGUYÊN LIỆU CẦN CẢNH BÁO
+        // ==========================================
 
-            // =========================================
-            // 1. DANH SÁCH NGUYÊN LIỆU
-            // =========================================
-
-            var nguyenLieus = await _context.NguyenLieus
-                .AsNoTracking()
-                .Where(n => n.TrangThai &&
-                    n.DonViTinh != "Chưa xác định")
-                .Select(n => new
-                {
-                    n.MaNguyenLieu,
-                    n.TenNguyenLieu,
-                    n.DonViTinh,
-                    n.MaDanhMucNguyenLieu,
-
-                    TenDanhMucNguyenLieu =
-                        n.DanhMucNguyenLieu != null
-                            ? n.DanhMucNguyenLieu.TenDanhMuc
-                            : "Chưa phân loại"
-                })
-                .OrderBy(n => n.MaDanhMucNguyenLieu)
-                .ThenBy(n => n.TenNguyenLieu)
-                .ToListAsync();
-
-            // =========================================
-            // 2. TỒN KHO HIỆN TẠI
-            // =========================================
-
-            var tonKhos = await _context.TonKhos
-                .AsNoTracking()
-                .Where(t =>
-                    t.MaChiNhanh == maChiNhanh)
-                .Select(t => new
-                {
-                    t.MaNguyenLieu,
-                    t.SoLuongTon,
-                    t.MucTonToiThieu
-                })
-                .ToListAsync();
-
-            // =========================================
-            // 3. LỊCH SỬ TIÊU DÙNG
-            // =========================================
-
-            var tieuDungRaw = await (
-                from p in _context.PhieuXuats.AsNoTracking()
-
-                join ct in _context.ChiTietPhieuXuats
-                    .AsNoTracking()
-                    on p.MaPhieuXuat equals ct.MaPhieuXuat
-
-                where
-                    p.MaChiNhanh == maChiNhanh &&
-                    p.TrangThai == "DaXuat" &&
-                    p.LyDoXuat == "Tiêu dùng hằng ngày" &&
-                    p.NgayXuat >= batDau &&
-                    p.NgayXuat < ketThuc
-
-                select new
-                {
-                    ct.MaNguyenLieu,
-
-                    Ngay = (DateTime?)p.NgayXuat,
-
-                    ct.SoLuong
-                })
-                .ToListAsync();
-
-            // Tổng hợp theo ngày sau khi tải dữ liệu,
-            // tương thích DateTime và DateTime?.
-
-            var tieuDungNgay = tieuDungRaw
-                .Where(x => x.Ngay.HasValue)
-                .GroupBy(x => new
-                {
-                    x.MaNguyenLieu,
-                    Ngay = x.Ngay.GetValueOrDefault().Date
-                })
-                .Select(g => new
-                {
-                    g.Key.MaNguyenLieu,
-                    g.Key.Ngay,
-
-                    SoLuong = g.Sum(x =>
-                        (double)x.SoLuong)
-                })
-                .ToList();
-
-            // =========================================
-            // 4. ĐƠN GIÁ NHẬP GẦN NHẤT
-            // =========================================
-
-            var giaNhapRaw = await (
-                from p in _context.PhieuNhaps.AsNoTracking()
-
-                join ct in _context.ChiTietPhieuNhaps
-                    .AsNoTracking()
-                    on p.MaPhieuNhap equals ct.MaPhieuNhap
-
-                where
-                    p.MaChiNhanh == maChiNhanh &&
-                    p.TrangThai == "DaNhap" &&
-                    p.NgayNhap <= DateTime.Now &&
-                    ct.DonGiaNhap > 0
-
-                orderby
-                    p.NgayNhap descending,
-                    p.MaPhieuNhap descending
-
-                select new
-                {
-                    ct.MaNguyenLieu,
-                    ct.DonGiaNhap,
-                    p.NgayNhap
-                })
-                .ToListAsync();
-
-            var giaNhapMap = giaNhapRaw
-                .GroupBy(g => g.MaNguyenLieu)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.First());
-
-            var ketQua = new List<object>();
-
-            int soDuDuLieu = 0;
-            int soCanNhap = 0;
-            int soChuaDuDuLieu = 0;
-            int soChuaCoTonKho = 0;
-            int soChuaCoGiaNhap = 0;
-
-            decimal tongChiPhiNhapDuKien = 0;
-
-            // =========================================
-            // 5. DỰ BÁO TỪNG NGUYÊN LIỆU
-            // =========================================
-
-            foreach (var nl in nguyenLieus)
+        [HttpGet("canh-bao")]
+        public async Task<IActionResult> GetCanhBao(
+            [FromQuery] int maChiNhanh,
+            CancellationToken cancellationToken = default)
+        {
+            if (!await CoQuyenChiNhanh(
+                maChiNhanh,
+                cancellationToken))
             {
-                var kho = tonKhos.FirstOrDefault(t =>
-                    t.MaNguyenLieu == nl.MaNguyenLieu);
+                return Forbid();
+            }
 
-                var coTonKho = kho != null;
+            var result = await _service.TinhAsync(
 
-                double? tonHienTai = kho != null
-                    ? (double)kho.SoLuongTon
-                    : null;
+                maChiNhanh,
 
-                double? mucToiThieu = kho != null
-                    ? (double)kho.MucTonToiThieu
-                    : null;
+                7,
 
-                giaNhapMap.TryGetValue(
-                    nl.MaNguyenLieu,
-                    out var giaNhap);
+                180,
 
-                decimal? donGiaGanNhat =
-                    giaNhap != null
-                        ? (decimal)giaNhap.DonGiaNhap
-                        : null;
+                false,
 
-                var raw = tieuDungNgay
-                    .Where(t =>
-                        t.MaNguyenLieu ==
-                        nl.MaNguyenLieu)
-                    .OrderBy(t => t.Ngay)
-                    .ToList();
+                cancellationToken);
 
-                var history = new List<ForecastPoint>();
-
-                if (raw.Count > 0)
+            if (result == null)
+            {
+                return NotFound(new
                 {
-                    var map = raw.ToDictionary(
-                        t => t.Ngay,
-                        t => t.SoLuong);
-
-                    // Bắt đầu từ ngày tiêu dùng
-                    // đầu tiên đã ghi nhận.
-
-                    for (
-                        var date = raw.First().Ngay;
-                        date < ketThuc;
-                        date = date.AddDays(1))
-                    {
-                        history.Add(new ForecastPoint
-                        {
-                            Ngay = date,
-
-                            GiaTri = map.TryGetValue(
-                                date, out var value)
-                                    ? value
-                                    : 0
-                        });
-                    }
-                }
-
-                var soNgayCoTieuDung = history.Count(
-                    x => x.GiaTri > 0);
-
-                // =====================================
-                // KIỂM TRA ĐỦ DỮ LIỆU
-                // =====================================
-
-                bool duDuLieu =
-                    history.Count >= 28 &&
-                    soNgayCoTieuDung >= 14;
-
-                if (!duDuLieu)
-                {
-                    soChuaDuDuLieu++;
-
-                    ketQua.Add(new
-                    {
-                        nl.MaNguyenLieu,
-                        nl.TenNguyenLieu,
-                        nl.DonViTinh,
-                        nl.MaDanhMucNguyenLieu,
-                        nl.TenDanhMucNguyenLieu,
-
-                        DuDuLieu = false,
-
-                        SoNgayLichSu = history.Count,
-
-                        SoNgayCoTieuDung =
-                            soNgayCoTieuDung,
-
-                        TonHienTai = tonHienTai,
-
-                        MucTonToiThieu = mucToiThieu,
-
-                        DonGiaNhapGanNhat =
-                            donGiaGanNhat,
-
-                        TrangThai = "ChuaDuDuLieu"
-                    });
-
-                    continue;
-                }
-
-                soDuDuLieu++;
-
-                // =====================================
-                // LỰA CHỌN MÔ HÌNH
-                // =====================================
-
-                var soSanh = _forecast.SoSanhMoHinh(
-                    history,
-                    soNgay);
-
-                var totNhat = soSanh.FirstOrDefault(
-                    m => m.TotNhat);
-
-                var maMoHinh =
-                    totNhat?.MaMoHinh ?? "Hybrid";
-
-                var tenMoHinh =
-                    totNhat?.TenMoHinh ??
-                    "Hybrid Forecast";
-
-                var duBao = _forecast.DuBaoTheoMoHinh(
-                    history,
-                    soNgay,
-                    maMoHinh);
-
-                double tongNhuCau =
-                    duBao.Sum(x => x.GiaTri);
-
-                double trungBinhNgay =
-                    tongNhuCau / soNgay;
-
-                // =====================================
-                // ĐỀ XUẤT NHẬP HÀNG
-                // =====================================
-
-                double? deXuatNhap = null;
-                double? soNgayDuTon = null;
-                decimal? chiPhiNhap = null;
-                string? ngayDuKienHetHang = null;
-
-                string trangThai = "DuTon";
-
-                if (!coTonKho)
-                {
-                    soChuaCoTonKho++;
-
-                    trangThai = "ChuaCoTonKho";
-                }
-                else
-                {
-                    var ton = tonHienTai ?? 0;
-                    var toiThieu = mucToiThieu ?? 0;
-
-                    // Làm tròn lên 2 chữ số thập phân.
-
-                    deXuatNhap = Math.Ceiling(
-                        Math.Max(
-                            0,
-                            tongNhuCau + toiThieu - ton
-                        ) * 100
-                    ) / 100;
-
-                    // Thời gian duy trì tồn kho
-                    // theo mức tiêu dùng trung bình.
-
-                    if (trungBinhNgay > 0)
-                    {
-                        soNgayDuTon = Math.Round(
-                            Math.Max(0, ton) /
-                            trungBinhNgay, 1);
-                    }
-
-                    // Dự kiến ngày hết hàng
-                    // dựa trên nhu cầu từng ngày.
-
-                    double tonConLai = ton;
-
-                    foreach (var ngay in duBao)
-                    {
-                        tonConLai -= ngay.GiaTri;
-
-                        if (tonConLai <= 0)
-                        {
-                            ngayDuKienHetHang =
-                                ngay.Ngay.ToString(
-                                    "yyyy-MM-dd");
-
-                            break;
-                        }
-                    }
-
-                    if (deXuatNhap.GetValueOrDefault() > 0)
-                    {
-                        soCanNhap++;
-
-                        trangThai =
-                            ton <= 0
-                                ? "HetHang"
-                                : "CanNhap";
-
-                        if (donGiaGanNhat.HasValue)
-                        {
-                            chiPhiNhap = Math.Round(
-                                (decimal)deXuatNhap.Value *
-                                donGiaGanNhat.Value, 0);
-
-                            tongChiPhiNhapDuKien +=
-                                chiPhiNhap.Value;
-                        }
-                        else
-                        {
-                            soChuaCoGiaNhap++;
-                        }
-                    }
-                    else
-                    {
-                        chiPhiNhap = 0;
-                    }
-                }
-
-                // =====================================
-                // KẾT QUẢ CỦA NGUYÊN LIỆU
-                // =====================================
-
-                ketQua.Add(new
-                {
-                    nl.MaNguyenLieu,
-                    nl.TenNguyenLieu,
-                    nl.DonViTinh,
-                    nl.MaDanhMucNguyenLieu,
-                    nl.TenDanhMucNguyenLieu,
-
-                    DuDuLieu = true,
-
-                    SoNgayLichSu = history.Count,
-
-                    SoNgayCoTieuDung =
-                        soNgayCoTieuDung,
-
-                    MoHinh = tenMoHinh,
-
-                    WAPE = totNhat?.WAPE,
-
-                    TonHienTai = tonHienTai,
-
-                    MucTonToiThieu = mucToiThieu,
-
-                    NhuCauDuBao =
-                        Math.Round(tongNhuCau, 2),
-
-                    TieuDungTrungBinhNgay =
-                        Math.Round(trungBinhNgay, 2),
-
-                    DeXuatNhap = deXuatNhap,
-
-                    SoNgayDuTon = soNgayDuTon,
-
-                    NgayDuKienHetHang =
-                        ngayDuKienHetHang,
-
-                    DonGiaNhapGanNhat =
-                        donGiaGanNhat,
-
-                    ChiPhiNhapDuKien = chiPhiNhap,
-
-                    TrangThai = trangThai,
-
-                    SoSanhMoHinh = soSanh,
-
-                    LichSu = history.Select(h => new
-                    {
-                        Ngay = h.Ngay.ToString(
-                            "yyyy-MM-dd"),
-
-                        h.GiaTri
-                    }),
-
-                    DuBao = duBao.Select(d => new
-                    {
-                        Ngay = d.Ngay.ToString(
-                            "yyyy-MM-dd"),
-
-                        d.GiaTri
-                    })
+                    message =
+                        "Không tìm thấy chi nhánh."
                 });
             }
 
-            // =========================================
-            // 6. TRẢ KẾT QUẢ
-            // =========================================
-
             return Ok(new
             {
-                MaChiNhanh = maChiNhanh,
+                result.MaChiNhanh,
 
-                chiNhanh.TenChiNhanh,
+                result.TenChiNhanh,
 
-                SoNgayDuBao = soNgay,
+                result.SoHetHang,
 
-                TuNgayDuBao =
-                    ketThuc.ToString("yyyy-MM-dd"),
+                result.SoNguyCap,
 
-                DenNgayDuBao =
-                    ketThuc.AddDays(soNgay - 1)
-                        .ToString("yyyy-MM-dd"),
+                result.SoSapHet,
 
-                TongNguyenLieu = nguyenLieus.Count,
+                DanhSach = result.DanhSach
 
-                SoDuDuLieu = soDuDuLieu,
+                    .Where(x =>
 
-                SoChuaDuDuLieu =
-                    soChuaDuDuLieu,
+                        x.MucCanhBao == "HetHang" ||
 
-                SoCanNhap = soCanNhap,
+                        x.MucCanhBao == "NguyCap" ||
 
-                SoChuaCoTonKho =
-                    soChuaCoTonKho,
+                        x.MucCanhBao == "SapHet")
 
-                SoChuaCoGiaNhap =
-                    soChuaCoGiaNhap,
+                    .Select(x => new
+                    {
+                        x.MaNguyenLieu,
 
-                TongChiPhiNhapDuKien =
-                    tongChiPhiNhapDuKien,
+                        x.TenNguyenLieu,
 
-                DanhSach = ketQua,
+                        x.DonViTinh,
 
-                GhiChu =
-                    "Dự báo dựa trên lịch sử tiêu dùng đã ghi nhận. " +
-                    "Ngày không có phiếu tiêu dùng được giả định bằng 0. " +
-                    "Chi phí nhập chỉ tính các mặt hàng có đơn giá. " +
-                    "Cần xem xét hạn sử dụng và kế hoạch giao hàng."
+                        x.TonHienTai,
+
+                        x.MucTonToiThieu,
+
+                        x.MucCanhBao,
+
+                        x.LyDoCanhBao,
+
+                        x.NgayHetHangCanhBao,
+
+                        x.DeXuatNhap
+                    })
             });
         }
     }

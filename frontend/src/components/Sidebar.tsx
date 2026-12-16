@@ -1,11 +1,26 @@
+import { useEffect, useState } from "react";
 
-import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import {
+  NavLink,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+
+import ThongBao from "./ThongBao";
+
 import "./Sidebar.css";
 
-type VaiTro = "ChuQuan" | "QuanLyChiNhanh" | "NhanVien";
+// ==============================================
+// TYPES
+// ==============================================
+
+type VaiTro =
+  | "ChuQuan"
+  | "QuanLyChiNhanh"
+  | "NhanVien";
 
 type User = {
+  maTaiKhoan?: number;
   tenDangNhap?: string;
   vaiTro: VaiTro;
 };
@@ -21,125 +36,378 @@ type MenuGroup = {
   items: MenuItem[];
 };
 
+// ==============================================
+// USER
+// ==============================================
+
 function getCurrentUser(): User | null {
   try {
-    const value = localStorage.getItem("user");
+    return JSON.parse(
+      localStorage.getItem("user") || "null"
+    );
 
-    if (!value) return null;
-
-    return JSON.parse(value) as User;
   } catch {
     return null;
   }
 }
 
+const roleLabels: Record<VaiTro, string> = {
+  ChuQuan: "Chủ quán",
+  QuanLyChiNhanh: "Quản lý chi nhánh",
+  NhanVien: "Nhân viên",
+};
+
+// ==============================================
+// MENU CHỦ QUÁN
+// ==============================================
+
 const ownerGroups: MenuGroup[] = [
   {
-    title: "TỔNG QUAN",
+    title: "Tổng quan",
+
     items: [
-      { label: "Dashboard", path: "/dashboard", icon: "home" },
-      { label: "Doanh thu", path: "/doanh-thu", icon: "chart" },
-      { label: "AI dự báo doanh thu", path: "/ai", icon: "sparkles" },
+      {
+        label: "Dashboard",
+        path: "/dashboard",
+        icon: "home",
+      },
+      {
+        label: "Doanh thu",
+        path: "/doanh-thu",
+        icon: "chart",
+      },
     ],
   },
+
   {
-    title: "QUẢN LÝ NHÂN SỰ",
+    title: "Trợ lý AI",
+
     items: [
-      { label: "Nhân viên", path: "/nhan-vien", icon: "users" },
-      { label: "Chấm công", path: "/cham-cong", icon: "clock" },
-      { label: "Ca làm", path: "/ca-lam", icon: "calendar" },
-      { label: "Bảng lương", path: "/bang-luong", icon: "wallet" },
+      {
+        label: "AI doanh thu & vận hành",
+        path: "/ai",
+        icon: "sparkles",
+      },
+      {
+        label: "AI nguyên liệu",
+        path: "/du-bao-nguyen-lieu",
+        icon: "brain",
+      },
     ],
   },
+
   {
-    title: "QUẢN LÝ NHÀ HÀNG",
+    title: "Nhân sự & tiền lương",
+
     items: [
-      { label: "Chi nhánh", path: "/chi-nhanh", icon: "store" },
-      { label: "Món ăn", path: "/quan-ly-mon-an", icon: "utensils" },
-      { label: "Nguyên liệu", path: "/quan-ly-nguyen-lieu", icon: "package" },
-      { label: "Định mức nguyên liệu", path: "/dinh-muc-nguyen-lieu", icon: "list" },
-      { label: "Dự báo nguyên liệu", path: "/du-bao-nguyen-lieu", icon: "brain" },
+      {
+        label: "Nội quy & đào tạo",
+        path: "/so-tay-nhan-vien",
+        icon: "book",
+      },
+      {
+        label: "Nhân viên",
+        path: "/nhan-vien",
+        icon: "users",
+      },
+      {"label":"Yêu cầu giờ công","path":"/khong-gian-nhan-vien?tab=gio-cong","icon":"clock"},
+      {
+        label: "Chấm công",
+        path: "/cham-cong",
+        icon: "clock",
+      },
+      {
+        label: "Ca làm",
+        path: "/ca-lam",
+        icon: "calendar",
+      },
+      {
+  label: "Quản lý kho",
+  path: "/quan-ly-kho",
+  icon: "boxes",
+},
+      {
+        label: "Bảng lương",
+        path: "/bang-luong",
+        icon: "wallet",
+      },
     ],
   },
+
   {
-    title: "VẬN HÀNH",
+    title: "Quản trị nhà hàng",
+
     items: [
-      { label: "Bàn gọi món", path: "/ban-goi-mon", icon: "table" },
-      { label: "Thanh toán", path: "/thanh-toan", icon: "credit-card" },
-      { label: "Quản lý bàn", path: "/quan-ly-ban", icon: "layout" },
-      { label: "Thực đơn", path: "/quan-ly-thuc-don", icon: "book" },
-      { label: "Quản lý kho", path: "/quan-ly-kho", icon: "boxes" },
-      { label: "Báo cáo cuối ngày", path: "/bao-cao-cuoi-ngay", icon: "file-chart" },
-      { label: "Vấn đề & phản ánh", path: "/van-de", icon: "alert" },
+      {
+        label: "Chi nhánh",
+        path: "/chi-nhanh",
+        icon: "store",
+      },
+      {
+        label: "Món ăn",
+        path: "/quan-ly-mon-an",
+        icon: "utensils",
+      },
+      {
+        label: "Nguyên liệu",
+        path: "/quan-ly-nguyen-lieu",
+        icon: "package",
+      },
+      {
+        label: "Định mức nguyên liệu",
+        path: "/dinh-muc-nguyen-lieu",
+        icon: "list",
+      },
     ],
   },
 ];
+
+// ==============================================
+// MENU QUẢN LÝ
+// ==============================================
 
 const managerGroups: MenuGroup[] = [
   {
-    title: "TỔNG QUAN",
+    title: "Tổng quan",
+
     items: [
-      { label: "Dashboard", path: "/dashboard", icon: "home" },
+      {
+        label: "Dashboard",
+        path: "/dashboard",
+        icon: "home",
+      },
     ],
   },
+
   {
-    title: "QUẢN LÝ NHÂN SỰ",
+    title: "Nhân sự",
+
     items: [
-      { label: "Nhân viên", path: "/nhan-vien", icon: "users" },
-      { label: "Chấm công", path: "/cham-cong", icon: "clock" },
-      { label: "Ca làm", path: "/ca-lam", icon: "calendar" },
+      {
+        label: "Sổ tay nhân viên",
+        path: "/so-tay-nhan-vien",
+        icon: "book",
+      },
+      {
+        label: "Nhân viên",
+        path: "/nhan-vien",
+        icon: "users",
+      },
+      {"label":"Không gian nhân viên","path":"/khong-gian-nhan-vien?tab=lich&cheDo=thao-tac","icon":"users"},
+      {
+        label: "Chấm công",
+        path: "/cham-cong",
+        icon: "clock",
+      },
+      {
+        label: "Ca làm",
+        path: "/ca-lam",
+        icon: "calendar",
+      },
     ],
   },
+
   {
-    title: "VẬN HÀNH CHI NHÁNH",
+    title: "Kho & nguyên liệu",
+
     items: [
-      { label: "Bàn gọi món", path: "/ban-goi-mon", icon: "table" },
-      { label: "Thanh toán", path: "/thanh-toan", icon: "credit-card" },
-      { label: "Quản lý bàn", path: "/quan-ly-ban", icon: "layout" },
-      { label: "Thực đơn", path: "/quan-ly-thuc-don", icon: "book" },
-      { label: "Quản lý kho", path: "/quan-ly-kho", icon: "boxes" },
-      { label: "Dự báo nguyên liệu", path: "/du-bao-nguyen-lieu", icon: "brain" },
-      { label: "Báo cáo cuối ngày", path: "/bao-cao-cuoi-ngay", icon: "file-chart" },
-      { label: "Vấn đề & phản ánh", path: "/van-de", icon: "alert" },
+      {
+        label: "AI nguyên liệu",
+        path: "/du-bao-nguyen-lieu",
+        icon: "brain",
+      },
+      {
+        label: "Kho & nhập xuất",
+        path: "/quan-ly-kho",
+        icon: "boxes",
+      },
+    ],
+  },
+
+  {
+    title: "Vận hành nhà hàng",
+
+    items: [
+      {
+        label: "Bàn gọi món",
+        path: "/ban-goi-mon",
+        icon: "table",
+      },
+      {
+        label: "Thanh toán",
+        path: "/thanh-toan",
+        icon: "credit-card",
+      },
+      {
+        label: "Quản lý bàn",
+        path: "/quan-ly-ban",
+        icon: "layout",
+      },
+      {
+        label: "Thực đơn chi nhánh",
+        path: "/quan-ly-thuc-don",
+        icon: "book",
+      },
+    ],
+  },
+
+  {
+    title: "Báo cáo",
+
+    items: [
+      {
+        label: "Báo cáo cuối ngày",
+        path: "/bao-cao-cuoi-ngay",
+        icon: "file-chart",
+      },
+      {
+        label: "Vấn đề & phản ánh",
+        path: "/van-de",
+        icon: "alert",
+      },
     ],
   },
 ];
+
+// ==============================================
+// MENU NHÂN VIÊN
+// ==============================================
 
 const employeeGroups: MenuGroup[] = [
   {
-    title: "KHÔNG GIAN LÀM VIỆC",
+    title: "Không gian làm việc",
+
     items: [
-      { label: "Dashboard", path: "/dashboard", icon: "home" },
-      { label: "Chấm công", path: "/cham-cong", icon: "clock" },
-      { label: "Ca làm", path: "/ca-lam", icon: "calendar" },
-      { label: "Bàn gọi món", path: "/ban-goi-mon", icon: "table" },
-      { label: "Thanh toán", path: "/thanh-toan", icon: "credit-card" },
-      { label: "Vấn đề & phản ánh", path: "/van-de", icon: "alert" },
+      {
+        label: "Sổ tay nhân viên",
+        path: "/so-tay-nhan-vien",
+        icon: "book",
+      },
+      {
+        label: "Dashboard",
+        path: "/dashboard",
+        icon: "home",
+      },
+      {"label":"Không gian của tôi","path":"/khong-gian-nhan-vien","icon":"users"},
+      {
+        label: "Chấm công",
+        path: "/cham-cong",
+        icon: "clock",
+      },
+      {
+        label: "Ca làm",
+        path: "/ca-lam",
+        icon: "calendar",
+      },
+    ],
+  },
+
+  {
+    title: "Phục vụ nhà hàng",
+
+    items: [
+      {
+        label: "Bàn gọi món",
+        path: "/ban-goi-mon",
+        icon: "table",
+      },
+      {
+        label: "Thanh toán",
+        path: "/thanh-toan",
+        icon: "credit-card",
+      },
+      {
+        label: "Vấn đề & phản ánh",
+        path: "/van-de",
+        icon: "alert",
+      },
     ],
   },
 ];
 
+const menus: Record<VaiTro, MenuGroup[]> = {
+  ChuQuan: ownerGroups,
+  QuanLyChiNhanh: managerGroups,
+  NhanVien: employeeGroups,
+};
+
+// ==============================================
+// ICONS
+// ==============================================
+
 function Icon({ name }: { name: string }) {
-  const paths: Record<string, React.ReactNode> = {
-    home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9" /><path d="M9 20v-7h6v7" /></>,
-    chart: <><path d="M3 3v18h18" /><path d="m7 14 4-4 4 3 5-7" /></>,
-    sparkles: <><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z" /><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z" /></>,
-    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.9" /><path d="M16 3.1a4 4 0 0 1 0 7.8" /></>,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-    calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
-    wallet: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M16 15h2" /></>,
-    store: <><path d="M3 10h18l-2-7H5l-2 7Z" /><path d="M5 10v11h14V10M9 21v-7h6v7" /></>,
-    utensils: <><path d="M3 3v7a3 3 0 0 0 6 0V3M6 3v18M18 3v18M18 3c-3 2-4 5-4 8h4" /></>,
-    package: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="M3 8v9l9 5 9-5V8M12 13v9" /></>,
-    list: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>,
-    brain: <><path d="M12 18V5a3 3 0 0 0-5.8-1 3.5 3.5 0 0 0-2 6 3.5 3.5 0 0 0 1.8 6.3A3 3 0 0 0 12 18Z" /><path d="M12 18V5a3 3 0 0 1 5.8-1 3.5 3.5 0 0 1 2 6 3.5 3.5 0 0 1-1.8 6.3A3 3 0 0 1 12 18ZM8 10h.01M16 10h.01M9 15h.01M15 15h.01" /></>,
-    table: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16M15 4v16" /></>,
-    "credit-card": <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></>,
-    layout: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M9 9h12" /></>,
-    book: <><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4Z" /><path d="M7 20V7a3 3 0 0 1 3-3M9 9h8M9 13h8" /></>,
-    boxes: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5M12 13v8" /></>,
-    "file-chart": <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 17v-3M12 17v-6M16 17v-5" /></>,
-    alert: <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5M12 17h.01" /></>,
+  const paths: Record<string, string> = {
+    home:
+      "M3 10l9-7 9 7M5 9v12h14V9M9 21v-8h6v8",
+
+    chart:
+      "M3 3v18h18M7 15l5-5 4 3 5-7",
+
+    sparkles:
+      "m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z",
+
+    users:
+      "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM22 21v-2a4 4 0 0 0-3-4M17 3a4 4 0 0 1 0 8",
+
+    clock:
+      "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
+
+    calendar:
+      "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4M16 3v4M3 10h18",
+
+    wallet:
+      "M3 5h18v15H3ZM3 9h18M16 15h2",
+
+    store:
+      "M3 10l2-7h14l2 7ZM5 10v11h14V10M9 21v-7h6v7",
+
+    utensils:
+      "M3 3v7a3 3 0 0 0 6 0V3M6 3v18M18 3v18M18 3c-3 2-4 5-4 8h4",
+
+    package:
+      "m12 3 9 5v9l-9 5-9-5V8ZM3 8l9 5 9-5M12 13v9",
+
+    list:
+      "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+
+    brain:
+      "M12 18V5a3 3 0 0 0-5.8-1 3.5 3.5 0 0 0-2 6 3.5 3.5 0 0 0 1.8 6.3A3 3 0 0 0 12 18ZM12 18V5a3 3 0 0 1 5.8-1 3.5 3.5 0 0 1 2 6 3.5 3.5 0 0 1-1.8 6.3A3 3 0 0 1 12 18Z",
+
+    boxes:
+      "m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5",
+
+    table:
+      "M3 4h18v16H3ZM3 10h18M9 4v16M15 4v16",
+
+    "credit-card":
+      "M2 5h20v14H2ZM2 10h20M6 15h4",
+
+    layout:
+      "M3 3h18v18H3ZM9 3v18M9 9h12",
+
+    book:
+      "M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3ZM8 4v16M11 9h6M11 13h6",
+
+    "file-chart":
+      "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 17v-3M12 17v-6M16 17v-5",
+
+    alert:
+      "m12 3 10 18H2ZM12 9v5M12 17v.01",
+
+    chevron:
+      "m9 18 6-6-6-6",
+
+    panel:
+      "M3 3h18v18H3ZM9 3v18M16 9l-3 3 3 3",
+
+    menu:
+      "M4 6h16M4 12h16M4 18h16",
+
+    close:
+      "m6 6 12 12M18 6 6 18",
+
+    logout:
+      "M10 17l5-5-5-5M15 12H3M14 3h7v18h-7",
   };
 
   return (
@@ -152,184 +420,330 @@ function Icon({ name }: { name: string }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {paths[name] || paths.home}
+      <path d={paths[name] || paths.home} />
     </svg>
   );
 }
 
+// ==============================================
+// SIDEBAR
+// ==============================================
+
 export default function Sidebar() {
   const navigate = useNavigate();
+
+  const location = useLocation();
+
   const user = getCurrentUser();
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const groups = user?.vaiTro
+    ? menus[user.vaiTro] || []
+    : [];
 
-  const groups =
-    user?.vaiTro === "ChuQuan"
-      ? ownerGroups
-      : user?.vaiTro === "QuanLyChiNhanh"
-        ? managerGroups
-        : employeeGroups;
+  const [collapsed, setCollapsed] =
+    useState(
+      () =>
+        localStorage.getItem(
+          "rr-sidebar-collapsed"
+        ) === "true"
+    );
 
-  const roleLabels: Record<string, string> = {
-    ChuQuan: "Chủ quán",
-    QuanLyChiNhanh: "Quản lý chi nhánh",
-    NhanVien: "Nhân viên",
-  };
+  const [mobileOpen, setMobileOpen] =
+    useState(false);
 
-  function dangXuat() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    navigate("/login", { replace: true });
+  const [closedGroups, setClosedGroups] =
+    useState<Record<string, boolean>>({});
+
+  const activeGroup = groups.find(group =>
+    group.items.some(
+      item =>
+        location.pathname === item.path ||
+        location.pathname.startsWith(
+          `${item.path}/`
+        )
+    )
+  )?.title;
+
+  useEffect(() => {
+    if (activeGroup) {
+      setClosedGroups(old => ({
+        ...old,
+        [activeGroup]: false,
+      }));
+    }
+  }, [activeGroup]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "rr-sidebar-collapsed",
+      String(collapsed)
+    );
+  }, [collapsed]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    function handleEscape(
+      event: KeyboardEvent
+    ) {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    }
+
+    window.addEventListener(
+      "keydown",
+      handleEscape
+    );
+
+    return () => {
+      window.removeEventListener(
+        "keydown",
+        handleEscape
+      );
+    };
+  }, [mobileOpen]);
+
+  function closeMobile() {
+    setMobileOpen(false);
   }
 
-  function dongMenuMobile() {
-    setMobileOpen(false);
+  function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    navigate("/login", {
+      replace: true,
+    });
   }
 
   return (
     <>
       <button
         type="button"
-        className={`rr-sidebar-mobile-overlay ${mobileOpen ? "show" : ""}`}
-        onClick={dongMenuMobile}
+        className={`rr-sidebar-mobile-overlay ${
+          mobileOpen ? "show" : ""
+        }`}
+        onClick={closeMobile}
         aria-label="Đóng menu"
       />
 
       <aside
+        id="rr-sidebar"
         className={[
           "rr-sidebar",
           collapsed ? "is-collapsed" : "",
           mobileOpen ? "is-mobile-open" : "",
         ].join(" ")}
       >
-        <div className="rr-sidebar-brand">
-          <div className="rr-sidebar-logo">R</div>
+        {/* BRAND */}
 
-          {!collapsed && (
-            <div className="rr-sidebar-brand-text">
-              <strong>RestoRevenue <span>AI</span></strong>
-              <small>RESTAURANT MANAGEMENT</small>
-            </div>
-          )}
+        <div className="rr-sidebar-brand">
+
+          <div className="rr-sidebar-logo">
+            R
+          </div>
+
+          <div className="rr-sidebar-brand-text">
+
+            <strong>
+              RestoRevenue <span>AI</span>
+            </strong>
+
+            <small>Quản trị nhà hàng</small>
+
+          </div>
 
           <button
             type="button"
             className="rr-sidebar-collapse"
-            onClick={() => setCollapsed(x => !x)}
-            title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-            aria-label="Thu gọn hoặc mở rộng menu"
+            onClick={() =>
+              setCollapsed(v => !v)
+            }
+            aria-label={
+              collapsed
+                ? "Mở rộng menu"
+                : "Thu gọn menu"
+            }
+            title={
+              collapsed
+                ? "Mở rộng"
+                : "Thu gọn"
+            }
           >
-            <span>{collapsed ? "›" : "‹"}</span>
+            <Icon name="panel" />
           </button>
 
           <button
             type="button"
             className="rr-sidebar-mobile-close"
-            onClick={dongMenuMobile}
+            onClick={closeMobile}
             aria-label="Đóng menu"
           >
-            ×
+            <Icon name="close" />
           </button>
+
         </div>
 
-        <div className="rr-sidebar-user">
-          <div className="rr-sidebar-avatar">
-            {(user?.tenDangNhap || "U").charAt(0).toUpperCase()}
+        {/* USER */}
+
+        <div className="rr-sidebar-workspace">
+
+          <div className="rr-sidebar-user">
+
+            <div className="rr-sidebar-avatar">
+              {(user?.tenDangNhap || "U")
+                .charAt(0)
+                .toUpperCase()}
+            </div>
+
+            <div className="rr-sidebar-user-info">
+
+              <strong>
+                {user?.tenDangNhap || "Người dùng"}
+              </strong>
+
+              <span>
+                {user?.vaiTro
+                  ? roleLabels[user.vaiTro]
+                  : "Tài khoản"}
+              </span>
+
+            </div>
           </div>
 
-          {!collapsed && (
-            <div className="rr-sidebar-user-info">
-              <strong>{user?.tenDangNhap || "Người dùng"}</strong>
-              <span>{roleLabels[user?.vaiTro || ""] || "Tài khoản"}</span>
-            </div>
+          {/* SỬ DỤNG COMPONENT THÔNG BÁO CHUNG */}
+
+          {user && (
+            <ThongBao
+              vaiTro={user.vaiTro}
+              variant="sidebar"
+              onNavigate={closeMobile}
+            />
           )}
+
         </div>
 
-        <nav className="rr-sidebar-nav">
-          {groups.map((group, index) => (
-            <div className="rr-sidebar-group" key={group.title}>
-              {!collapsed && (
-                <div className="rr-sidebar-group-title">
-                  {group.title}
-                </div>
-              )}
+        {/* MENU */}
 
-              {index > 0 && collapsed && (
-                <div className="rr-sidebar-group-divider" />
-              )}
+        <nav
+          className="rr-sidebar-nav"
+          aria-label="Điều hướng chức năng"
+        >
+          {groups.map(group => {
+            const isClosed =
+              closedGroups[group.title] === true;
 
-              {group.items.map(item => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.path === "/dashboard"}
-                  title={collapsed ? item.label : undefined}
-                  onClick={dongMenuMobile}
-                  className={({ isActive }) =>
-                    `rr-sidebar-link ${isActive ? "active" : ""}`
-                  }
+            return (
+              <div
+                key={group.title}
+                className={`rr-sidebar-group ${
+                  isClosed
+                    ? "group-closed"
+                    : ""
+                }`}
+              >
+                <button
+                  type="button"
+                  className="rr-sidebar-group-title"
+                  aria-expanded={!isClosed}
+                  onClick={() => {
+                    setClosedGroups(old => ({
+                      ...old,
+
+                      [group.title]: !isClosed,
+                    }));
+                  }}
                 >
-                  <span className="rr-sidebar-link-icon">
-                    <Icon name={item.icon} />
-                  </span>
+                  <span>{group.title}</span>
 
-                  {!collapsed && (
-                    <>
+                  <Icon name="chevron" />
+
+                </button>
+
+                <div className="rr-sidebar-group-items">
+
+                  {group.items.map(item => (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={
+                        item.path === "/dashboard"
+                      }
+                      title={item.label}
+                      aria-label={item.label}
+                      onClick={closeMobile}
+                      className={({ isActive }) =>
+                        `rr-sidebar-link ${
+                          isActive
+                            ? "active"
+                            : ""
+                        }`
+                      }
+                    >
+                      <span className="rr-sidebar-link-icon">
+
+                        <Icon name={item.icon} />
+
+                      </span>
+
                       <span className="rr-sidebar-link-label">
                         {item.label}
                       </span>
-                      <span className="rr-sidebar-link-arrow">›</span>
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+
+                      <span className="rr-sidebar-link-arrow">
+
+                        <Icon name="chevron" />
+
+                      </span>
+
+                    </NavLink>
+                  ))}
+
+                </div>
+
+              </div>
+            );
+          })}
         </nav>
 
+        {/* LOGOUT */}
+
         <div className="rr-sidebar-bottom">
-          <button
-            type="button"
-            className="rr-sidebar-dashboard"
-            title={collapsed ? "Về Dashboard" : undefined}
-            onClick={() => {
-              navigate("/dashboard");
-              dongMenuMobile();
-            }}
-          >
-            <span className="rr-sidebar-link-icon">
-              <Icon name="home" />
-            </span>
-            {!collapsed && <span>Về Dashboard</span>}
-          </button>
 
           <button
             type="button"
             className="rr-sidebar-logout"
-            title={collapsed ? "Đăng xuất" : undefined}
-            onClick={dangXuat}
+            onClick={logout}
+            title="Đăng xuất"
           >
             <span className="rr-sidebar-link-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 17l5-5-5-5M15 12H3" />
-                <path d="M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6" />
-              </svg>
+
+              <Icon name="logout" />
+
             </span>
-            {!collapsed && <span>Đăng xuất</span>}
+
+            <span className="rr-sidebar-link-label">
+              Đăng xuất
+            </span>
+
           </button>
+
         </div>
+
       </aside>
+
+      {/* MOBILE TOGGLE */}
 
       <button
         type="button"
         className="rr-sidebar-mobile-toggle"
         onClick={() => setMobileOpen(true)}
+        aria-controls="rr-sidebar"
+        aria-expanded={mobileOpen}
         aria-label="Mở menu chức năng"
       >
-        <span />
-        <span />
-        <span />
+        <Icon name="menu" />
       </button>
     </>
   );

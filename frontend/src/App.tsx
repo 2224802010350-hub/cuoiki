@@ -26,6 +26,8 @@ import AIPage from "./pages/AIPage";
 import DuBaoNguyenLieuPage from "./pages/DuBaoNguyenLieuPage";
 import DinhMucNguyenLieuPage from "./pages/DinhMucNguyenLieuPage";
 import BangLuongPage from "./pages/BangLuongPage";
+import KhongGianNhanVienPage from "./pages/KhongGianNhanVienPage";
+import SoTayNhanVienPage from "./pages/SoTayNhanVienPage";
 
 import MainLayout from "./layouts/MainLayout";
 
@@ -139,6 +141,21 @@ function App() {
     <BrowserRouter>
       <Routes>
 
+        {/* NOI QUY VA DAO TAO NHAN VIEN */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            path="/so-tay-nhan-vien"
+            element={<SoTayNhanVienPage />}
+          />
+        </Route>
+
+
         {/* TRANG CHỦ */}
 
         <Route
@@ -167,9 +184,26 @@ function App() {
           element={
             <ProtectedRoute>
               <MainLayout />
+              
             </ProtectedRoute>
           }
+          
         >
+          <Route
+  path="/khong-gian-nhan-vien"
+  element={
+    <ProtectedRoute
+      allowedRoles={[
+        "NhanVien",
+        "QuanLyChiNhanh",
+        "ChuQuan",
+      ]}
+    >
+      <KhongGianNhanVienPage />
+    </ProtectedRoute>
+  }
+/>
+          
 
           
 
@@ -255,15 +289,18 @@ function App() {
           {/* QUẢN LÝ KHO */}
 
           <Route
-            path="/quan-ly-kho"
-            element={
-              <ProtectedRoute
-                allowedRoles={["QuanLyChiNhanh"]}
-              >
-                <QuanLyKhoPage />
-              </ProtectedRoute>
-            }
-          />
+  path="/quan-ly-kho"
+  element={
+    <ProtectedRoute
+      allowedRoles={[
+        "ChuQuan",
+        "QuanLyChiNhanh",
+      ]}
+    >
+      <QuanLyKhoPage />
+    </ProtectedRoute>
+  }
+/>
 
           {/* QUẢN LÝ THỰC ĐƠN */}
 

@@ -196,6 +196,7 @@ function tienRutGon(n: number) {
 function tenThanhToan(value: string) {
   if (value === "TienMat") return "Tiền mặt";
   if (value === "ChuyenKhoan") return "Chuyển khoản";
+  if (value === "VnPay") return "VNPAY";
   return value || "Khác";
 }
 
@@ -735,6 +736,30 @@ const paymentColors = [
   "#8b83aa",
 ];
 
+function chuanHoaThanhToan(data: ThanhToan[]): ThanhToan[] {
+  const rows = new Map<string, ThanhToan>();
+  for (const key of ["TienMat", "ChuyenKhoan", "VnPay"]) {
+    rows.set(key, { phuongThucThanhToan: key, doanhThu: 0, soHoaDon: 0 });
+  }
+  for (const p of data) {
+    const key = p.phuongThucThanhToan;
+    const row = rows.get(key);
+    rows.set(key, {
+      phuongThucThanhToan: key,
+      doanhThu: (row?.doanhThu ?? 0) + p.doanhThu,
+      soHoaDon: (row?.soHoaDon ?? 0) + p.soHoaDon,
+    });
+  }
+  return Array.from(rows.values());
+}
+
+function mauThanhToan(key: string, index: number) {
+  if (key === "TienMat") return paymentColors[0];
+  if (key === "ChuyenKhoan") return paymentColors[1];
+  if (key === "VnPay") return "#2875bc";
+  return paymentColors[2 + index % (paymentColors.length - 2)];
+}
+
 function PaymentChart({
   data,
 }: {
@@ -746,7 +771,7 @@ function PaymentChart({
 
   let offset = 0;
 
-  const segments = data.map((p, i) => {
+  const segments = chuanHoaThanhToan(data).map((p, i) => {
     const start = offset;
     offset += tyLe(p.doanhThu, total);
 
@@ -754,7 +779,7 @@ function PaymentChart({
       ...p,
       start,
       end: offset,
-      color: paymentColors[i % paymentColors.length],
+      color: mauThanhToan(p.phuongThucThanhToan, i),
     };
   });
 
@@ -800,7 +825,7 @@ function PaymentChart({
           </div>
         ))}
 
-        {!segments.length && (
+        {!data.some(p => p.soHoaDon > 0) && (
           <p className="odt-muted">
             Chưa có giao dịch thanh toán.
           </p>
@@ -1988,7 +2013,7 @@ export default function DoanhThuPage() {
 
             {tab === "thanh-toan" && data && (
               <>
-                <div className="odt-stats">
+                <div className="odt-stats odt-payment-stats">
                   <Stat
                     label="Tổng doanh thu"
                     value={tien(data.doanhThu)}
@@ -2008,6 +2033,19 @@ export default function DoanhThuPage() {
                       .reduce((sum, p) => sum + p.doanhThu, 0))}
                     icon="money"
                     color="gold"
+                  />
+                  <Stat
+                    label="VNPAY"
+                    value={tien(data.theoThanhToan
+                      .filter(p => p.phuongThucThanhToan === "VnPay")
+                      .reduce((sum, p) => sum + p.doanhThu, 0))}
+                    note={`${so(data.theoThanhToan
+                      .filter(p => p.phuongThucThanhToan === "VnPay")
+                      .reduce((sum, p) => sum + p.soHoaDon, 0))} hóa đơn · ${tyLe(data.theoThanhToan
+                      .filter(p => p.phuongThucThanhToan === "VnPay")
+                      .reduce((sum, p) => sum + p.doanhThu, 0), data.doanhThu).toFixed(1)}% doanh thu`}
+                    icon="wallet"
+                    color="blue"
                   />
                   <Stat
                     label="Hóa đơn đã thanh toán"
@@ -2037,7 +2075,7 @@ export default function DoanhThuPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {data.theoThanhToan.map(p => (
+                        {chuanHoaThanhToan(data.theoThanhToan).map(p => (
                           <tr key={p.phuongThucThanhToan}>
                             <td>
                               <strong>

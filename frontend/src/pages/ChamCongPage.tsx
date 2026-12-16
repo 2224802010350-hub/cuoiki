@@ -5,6 +5,7 @@ import axios from "axios";
 import api from "../services/api";
 import "./ChamCongPage.css";
 import useFaceScan from "../hooks/useFaceScan";
+import ChamCongCanXuLy from "./ChamCongCanXuLy";
 
 import FaceScanOverlay from "../components/FaceScanOverlay";
 
@@ -59,7 +60,11 @@ type ChiNhanh = {
   banKinhChamCong: number;
 };
 
-type Tab = "cham-cong" | "lich-su" | "cau-hinh";
+type Tab =
+  | "cham-cong"
+  | "lich-su"
+  | "cau-hinh"
+  | "can-xu-ly";
 
 function layLoi(error: unknown) {
   if (axios.isAxiosError(error)) {
@@ -267,9 +272,20 @@ export default function ChamCongPage() {
   const laQuanLy = user?.vaiTro === "QuanLyChiNhanh";
   const coQuyenQuanTri = laChuQuan || laQuanLy;
 
-  const [tab, setTab] = useState<Tab>(
-    laChuQuan ? "lich-su" : "cham-cong"
+  const [tab, setTab] = useState<Tab>(() => {
+  const params = new URLSearchParams(
+    window.location.search
   );
+
+  if (
+    laChuQuan &&
+    params.get("tab") === "can-xu-ly"
+  ) {
+    return "can-xu-ly";
+  }
+
+  return laChuQuan ? "lich-su" : "cham-cong";
+});
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -1066,16 +1082,17 @@ setLoi("");
         {coQuyenQuanTri && (
           <div className="cc-tabs">
 
-            {!laChuQuan && (
-              <button
-                className={tab === "cham-cong" ? "active" : ""}
-                disabled={saving || loading || checkingGPS}
-                onClick={() => doiTab("cham-cong")}
-              >
-                ◎ Chấm công
-              </button>
-            )}
-
+            {laChuQuan && (
+  <button
+    className={
+      tab === "can-xu-ly" ? "active" : ""
+    }
+    disabled={saving || loading || checkingGPS}
+    onClick={() => doiTab("can-xu-ly")}
+  >
+    ⚠ Chấm công cần xử lý
+  </button>
+)}
             <button
               className={tab === "lich-su" ? "active" : ""}
               disabled={saving || loading || checkingGPS}
@@ -1501,7 +1518,9 @@ onClick={batDauDemNguoc}
         {/* =====================================
             GIAO DIỆN QUẢN LÝ LỊCH SỬ
         ===================================== */}
-
+{tab === "can-xu-ly" && laChuQuan && (
+  <ChamCongCanXuLy />
+)}
         {tab === "lich-su" && coQuyenQuanTri && (
 
           <>

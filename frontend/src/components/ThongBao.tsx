@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -8,25 +9,27 @@ import { useNavigate } from "react-router-dom";
 
 import {
   HubConnectionBuilder,
+  HubConnectionState,
   LogLevel,
 } from "@microsoft/signalr";
 
 import api from "../services/api";
-
 import "./ThongBao.css";
 
-// =========================================
+// =====================================================
 // TYPES
-// =========================================
+// =====================================================
 
 type Props = {
   vaiTro: string;
+  variant?: "default" | "header" | "sidebar";
+  onNavigate?: () => void;
 };
 
 type ThongBaoItem = {
   maThongBao: number;
-  maChiNhanh: number;
-  tenChiNhanh: string;
+  maChiNhanh: number | null;
+  tenChiNhanh: string | null;
   loaiThongBao: string;
   tieuDe: string;
   noiDung: string;
@@ -55,11 +58,16 @@ type IconName =
   | "close"
   | "arrow"
   | "clock"
-  | "refresh";
+  | "refresh"
+  | "calendar"
+  | "book"
+  | "handoff";
 
-// =========================================
+const PAGE_SIZE = 30;
+
+// =====================================================
 // ICON
-// =========================================
+// =====================================================
 
 function Icon({
   name,
@@ -98,6 +106,15 @@ function Icon({
 
     refresh:
       "M20 10a8 8 0 1 0-2 8M20 4v6h-6",
+
+    calendar:
+      "M4 5h16v16H4ZM8 3v4M16 3v4M4 10h16M8 15h2m4 0h2",
+
+    book:
+      "M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4ZM7 20V7a3 3 0 0 1 3-3M9 9h8m-8 4h8",
+
+    handoff:
+      "M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4",
   };
 
   return (
@@ -117,9 +134,9 @@ function Icon({
   );
 }
 
-// =========================================
-// HELPERS
-// =========================================
+// =====================================================
+// KIỂU THÔNG BÁO
+// =====================================================
 
 function getStyle(item: ThongBaoItem): {
   icon: IconName;
@@ -134,6 +151,7 @@ function getStyle(item: ThongBaoItem): {
 
   switch (item.loaiThongBao) {
     case "TonKho":
+    case "DuBaoNguyenLieu":
       return {
         icon: "box",
         color: "orange",
@@ -152,16 +170,42 @@ function getStyle(item: ThongBaoItem): {
       };
 
     case "ViPham":
-      return {
-        icon: "warning",
-        color: "orange",
-      };
-
     case "VanDe":
     case "PhanAnh":
       return {
         icon: "warning",
         color: "orange",
+      };
+
+    case "ChamCong":
+    case "YeuCauGioCong":
+      return {
+        icon: "clock",
+        color: "orange",
+      };
+
+    case "KetQuaGioCong":
+      return {
+        icon: "clock",
+        color: "green",
+      };
+
+    case "LichLamViec":
+      return {
+        icon: "calendar",
+        color: "blue",
+      };
+
+    case "SoTayNhanVien":
+      return {
+        icon: "book",
+        color: "green",
+      };
+
+    case "BanGiaoCa":
+      return {
+        icon: "handoff",
+        color: "blue",
       };
 
     default:
@@ -172,11 +216,27 @@ function getStyle(item: ThongBaoItem): {
   }
 }
 
+// =====================================================
+// HIỂN THỊ THỜI GIAN
+// =====================================================
+
 function timeAgo(value: string) {
+  if (!value) return "—";
+
+  const date = new Date(
+    /Z$|[+-]\d{2}:\d{2}$/.test(value)
+      ? value
+      : value + "Z"
+  );
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
   const seconds = Math.max(
     0,
     Math.floor(
-      (Date.now() - new Date(value).getTime()) / 1000
+      (Date.now() - date.getTime()) / 1000
     )
   );
 
@@ -193,24 +253,139 @@ function timeAgo(value: string) {
   if (hours < 24)
     return `${hours} giờ trước`;
 
-  return new Date(value).toLocaleString(
-    "vi-VN",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      timeZone: "Asia/Ho_Chi_Minh",
-    }
-  );
+  return date.toLocaleString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
 }
+
+// =====================================================
+// ĐIỀU HƯỚNG KHÔNG GIAN NHÂN VIÊN
+// =====================================================
+
+function staffRoute(
+  tab: string,
+  maThamChieu?: number | null
+) {
+  const params = new URLSearchParams({
+    tab,
+  });
+
+  if (
+    maThamChieu != null &&
+    maThamChieu > 0
+  ) {
+    params.set(
+      "ref",
+      String(maThamChieu)
+    );
+  }
+
+  return `/khong-gian-nhan-vien?${params.toString()}`;
+}
+
+// =====================================================
+// ĐIỀU HƯỚNG CHI TIẾT THÔNG BÁO
+// =====================================================
 
 function getRoute(
   item: ThongBaoItem,
   vaiTro: string
-) {
+): string {
   const owner = vaiTro === "ChuQuan";
+
+  const manager = vaiTro === "QuanLyChiNhanh";
+
+  const employee = vaiTro === "NhanVien";
+
+  const management = owner || manager;
+
+  // -----------------------------------------------
+  // THÔNG BÁO CÁ NHÂN
+  // -----------------------------------------------
+
+  switch (item.loaiThongBao) {
+    case "LichLamViec":
+      return owner
+        ? staffRoute("thong-bao")
+        : staffRoute(
+            "lich",
+            item.maThamChieu
+          );
+
+    case "SoTayNhanVien":
+      return owner
+        ? staffRoute("thong-bao")
+        : staffRoute(
+            "so-tay",
+            item.maThamChieu
+          );
+
+    case "BanGiaoCa":
+      return owner
+        ? staffRoute("thong-bao")
+        : staffRoute(
+            "ban-giao",
+            item.maThamChieu
+          );
+
+    case "YeuCauGioCong":
+    case "KetQuaGioCong":
+      return staffRoute(
+        "gio-cong",
+        item.maThamChieu
+      );
+  }
+
+  // -----------------------------------------------
+  // TRỢ LÝ NGUYÊN LIỆU AI
+  // -----------------------------------------------
+
+  if (
+    item.loaiThongBao === "TonKho" ||
+    item.loaiThongBao === "DuBaoNguyenLieu"
+  ) {
+    if (!management) {
+      return staffRoute("thong-bao");
+    }
+
+    const params = new URLSearchParams();
+
+    if (
+      item.maChiNhanh != null &&
+      item.maChiNhanh > 0
+    ) {
+      params.set(
+        "maChiNhanh",
+        String(item.maChiNhanh)
+      );
+    }
+
+    if (
+      item.loaiThongBao === "DuBaoNguyenLieu" &&
+      item.maThamChieu != null &&
+      item.maThamChieu > 0
+    ) {
+      params.set(
+        "maNguyenLieu",
+        String(item.maThamChieu)
+      );
+    }
+
+    const query = params.toString();
+
+    return query
+      ? `/du-bao-nguyen-lieu?${query}`
+      : "/du-bao-nguyen-lieu";
+  }
+
+  // -----------------------------------------------
+  // THÔNG BÁO CŨ
+  // -----------------------------------------------
 
   switch (item.loaiThongBao) {
     case "VanDe":
@@ -220,40 +395,41 @@ function getRoute(
         : "/van-de";
 
     case "BaoCao":
-      return owner
-        ? "/doanh-thu"
-        : "/bao-cao-cuoi-ngay";
+      if (owner) return "/doanh-thu";
 
-    case "TonKho":
-      return owner
-        ? "/du-bao-nguyen-lieu"
-        : "/quan-ly-kho";
+      if (manager) return "/bao-cao-cuoi-ngay";
+
+      return staffRoute("thong-bao");
 
     case "KhenThuong":
     case "ViPham":
-      return "/nhan-vien";
+      return employee
+        ? staffRoute("thong-bao")
+        : "/nhan-vien";
 
     case "ChamCong":
       return "/cham-cong";
 
-    case "DuBaoNguyenLieu":
-      return "/du-bao-nguyen-lieu";
-
     default:
-      return "";
+      return employee
+        ? staffRoute("thong-bao")
+        : "";
   }
 }
 
-// =========================================
+// =====================================================
 // MAIN COMPONENT
-// =========================================
+// =====================================================
 
 export default function ThongBao({
   vaiTro,
+  variant = "default",
+  onNavigate,
 }: Props) {
   const navigate = useNavigate();
 
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef =
+    useRef<HTMLDivElement>(null);
 
   const mountedRef = useRef(false);
 
@@ -263,7 +439,8 @@ export default function ThongBao({
 
   const initializedRef = useRef(false);
 
-  const seenIds = useRef(new Set<number>());
+  const seenIds =
+    useRef(new Set<number>());
 
   const toastTimer = useRef<
     ReturnType<typeof setTimeout> | null
@@ -278,11 +455,14 @@ export default function ThongBao({
   const [items, setItems] =
     useState<ThongBaoItem[]>([]);
 
-  const [count, setCount] = useState(0);
+  const [count, setCount] =
+    useState(0);
 
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] =
+    useState(0);
 
-  const [page, setPage] = useState(1);
+  const [page, setPage] =
+    useState(1);
 
   const [loading, setLoading] =
     useState(false);
@@ -299,132 +479,171 @@ export default function ThongBao({
   const [toast, setToast] =
     useState<ThongBaoItem | null>(null);
 
+  // =====================================================
+  // PHÂN QUYỀN
+  // =====================================================
+
   const allowed =
     vaiTro === "ChuQuan" ||
-    vaiTro === "QuanLyChiNhanh";
+    vaiTro === "QuanLyChiNhanh" ||
+    vaiTro === "NhanVien";
 
-  // =======================================
-  // TOAST
-  // =======================================
+  // =====================================================
+  // THÔNG BÁO POPUP
+  // =====================================================
 
-  function showToast(item: ThongBaoItem) {
-    if (toastTimer.current) {
-      clearTimeout(toastTimer.current);
-    }
-
-    setToast(item);
-
-    toastTimer.current = setTimeout(() => {
-      setToast(null);
-    }, item.mucDo === "KhanCap" ? 10000 : 6000);
-  }
-
-  // =======================================
-  // LOAD NOTIFICATIONS
-  // =======================================
-
-  async function loadNotifications(
-    showLoading = false
-  ) {
-    if (loadingRef.current) {
-      refreshPending.current = true;
-      return;
-    }
-
-    loadingRef.current = true;
-
-    if (showLoading) setLoading(true);
-
-    try {
-      const response =
-        await api.get<ThongBaoResponse>(
-          "/ThongBao",
-          {
-            params: {
-              trang: 1,
-              soLuong: 30,
-            },
-          }
+  const showToast = useCallback(
+    (item: ThongBaoItem) => {
+      if (toastTimer.current) {
+        clearTimeout(
+          toastTimer.current
         );
+      }
 
-      if (!mountedRef.current) return;
+      setToast(item);
 
-      const data = response.data;
-
-      const fresh = data.danhSach.filter(
-        item =>
-          !item.daDoc &&
-          !seenIds.current.has(
-            item.maThongBao
-          )
+      toastTimer.current = setTimeout(
+        () => {
+          setToast(null);
+        },
+        item.mucDo === "KhanCap"
+          ? 10000
+          : 6000
       );
+    },
+    []
+  );
 
-      if (
-        initializedRef.current &&
-        fresh.length > 0
-      ) {
-        const urgent = fresh.find(
-          item => item.mucDo === "KhanCap"
-        );
+  // =====================================================
+  // TẢI THÔNG BÁO
+  // =====================================================
 
-        showToast(urgent || fresh[0]);
+  const loadNotifications = useCallback(
+    async function load(showLoading = false) {
+      if (loadingRef.current) {
+        refreshPending.current = true;
+        return;
       }
 
-      data.danhSach.forEach(item => {
-        seenIds.current.add(
-          item.maThongBao
-        );
-      });
+      loadingRef.current = true;
 
-      initializedRef.current = true;
-
-      setItems(data.danhSach);
-
-      setCount(data.soChuaDoc);
-
-      setTotal(data.tongSo);
-
-      setPage(1);
-
-      setError("");
-
-    } catch {
-      if (mountedRef.current) {
-        setError(
-          "Không thể tải thông báo. Hãy thử lại."
-        );
+      if (showLoading) {
+        setLoading(true);
       }
 
-    } finally {
-      loadingRef.current = false;
+      try {
+        const response =
+          await api.get<ThongBaoResponse>(
+            "/ThongBao",
+            {
+              params: {
+                trang: 1,
+                soLuong: PAGE_SIZE,
+              },
+            }
+          );
 
-      if (mountedRef.current) {
-        setLoading(false);
+        if (!mountedRef.current) {
+          return;
+        }
 
-        if (refreshPending.current) {
-          refreshPending.current = false;
-          void loadNotifications();
+        const data = response.data;
+
+        const danhSach =
+          data.danhSach || [];
+
+        const fresh = danhSach.filter(
+          (item) =>
+            !item.daDoc &&
+            !seenIds.current.has(
+              item.maThongBao
+            )
+        );
+
+        if (
+          initializedRef.current &&
+          fresh.length > 0
+        ) {
+          const urgent = fresh.find(
+            (item) =>
+              item.mucDo === "KhanCap"
+          );
+
+          showToast(
+            urgent || fresh[0]
+          );
+        }
+
+        danhSach.forEach((item) => {
+          seenIds.current.add(
+            item.maThongBao
+          );
+        });
+
+        initializedRef.current = true;
+
+        setItems(danhSach);
+
+        setCount(
+          data.soChuaDoc || 0
+        );
+
+        setTotal(
+          data.tongSo || 0
+        );
+
+        setPage(1);
+
+        setError("");
+
+      } catch {
+        if (mountedRef.current) {
+          setError(
+            "Không thể tải thông báo. Hãy thử lại."
+          );
+        }
+      } finally {
+        loadingRef.current = false;
+
+        if (mountedRef.current) {
+          setLoading(false);
+
+          if (
+            refreshPending.current
+          ) {
+            refreshPending.current = false;
+
+            void load();
+          }
         }
       }
-    }
-  }
+    },
+    [showToast]
+  );
 
-  // =======================================
-  // SIGNALR CONNECTION
-  // =======================================
+  // =====================================================
+  // SIGNALR REALTIME
+  // =====================================================
 
   useEffect(() => {
     if (!allowed) return;
 
     mountedRef.current = true;
 
+    initializedRef.current = false;
+
+    seenIds.current.clear();
+
+    setConnected(false);
+
     const connection =
       new HubConnectionBuilder()
         .withUrl("/hubs/thong-bao", {
           accessTokenFactory: () =>
-            localStorage.getItem("token") || "",
+            localStorage.getItem(
+              "token"
+            ) || "",
         })
-
         .withAutomaticReconnect([
           0,
           2000,
@@ -432,11 +651,9 @@ export default function ThongBao({
           10000,
           30000,
         ])
-
         .configureLogging(
           LogLevel.Warning
         )
-
         .build();
 
     let disposed = false;
@@ -444,32 +661,41 @@ export default function ThongBao({
     connection.on(
       "ThongBaoMoi",
       () => {
+        if (!disposed) {
+          void loadNotifications();
+        }
+      }
+    );
+
+    connection.onreconnecting(
+      () => {
+        if (!disposed) {
+          setConnected(false);
+        }
+      }
+    );
+
+    connection.onreconnected(
+      () => {
+        if (disposed) return;
+
+        setConnected(true);
+
         void loadNotifications();
       }
     );
 
-    connection.onreconnecting(() => {
-      if (!disposed)
-        setConnected(false);
-    });
-
-    connection.onreconnected(() => {
-      if (disposed) return;
-
-      setConnected(true);
-
-      void loadNotifications();
-    });
-
     connection.onclose(() => {
-      if (!disposed)
+      if (!disposed) {
         setConnected(false);
+      }
     });
 
     async function connect() {
       if (
         disposed ||
-        connection.state !== "Disconnected"
+        connection.state !==
+          HubConnectionState.Disconnected
       ) {
         return;
       }
@@ -482,24 +708,29 @@ export default function ThongBao({
 
           void loadNotifications();
         }
-
       } catch {
-        if (!disposed)
+        if (!disposed) {
           setConnected(false);
+        }
       }
     }
 
-    void loadNotifications(true);
+    // Trì hoãn kết nối để giảm lỗi khi
+    // React StrictMode mount lại component.
 
-    void connect();
+    const startTimer =
+      window.setTimeout(() => {
+        void loadNotifications(true);
 
-    // Dự phòng nếu SignalR bị mất kết nối.
+        void connect();
+      }, 100);
 
-    const interval = window.setInterval(() => {
-      void connect();
+    const interval =
+      window.setInterval(() => {
+        void connect();
 
-      void loadNotifications();
-    }, 30000);
+        void loadNotifications();
+      }, 30000);
 
     function onFocus() {
       void connect();
@@ -517,10 +748,16 @@ export default function ThongBao({
 
       mountedRef.current = false;
 
-      clearInterval(interval);
+      window.clearTimeout(startTimer);
+
+      window.clearInterval(interval);
+
+      refreshPending.current = false;
 
       if (toastTimer.current) {
-        clearTimeout(toastTimer.current);
+        clearTimeout(
+          toastTimer.current
+        );
       }
 
       window.removeEventListener(
@@ -530,14 +767,19 @@ export default function ThongBao({
 
       connection.off("ThongBaoMoi");
 
-      void connection.stop();
+      void connection
+        .stop()
+        .catch(() => undefined);
     };
+  }, [
+    allowed,
+    vaiTro,
+    loadNotifications,
+  ]);
 
-  }, [allowed]);
-
-  // =======================================
-  // CLOSE DROPDOWN
-  // =======================================
+  // =====================================================
+  // ĐÓNG DROPDOWN
+  // =====================================================
 
   useEffect(() => {
     if (!open) return;
@@ -584,12 +826,11 @@ export default function ThongBao({
         handleEscape
       );
     };
-
   }, [open]);
 
-  // =======================================
-  // MARK AS READ
-  // =======================================
+  // =====================================================
+  // ĐÁNH DẤU ĐÃ ĐỌC
+  // =====================================================
 
   async function markRead(
     item: ThongBaoItem
@@ -600,21 +841,39 @@ export default function ThongBao({
       `/ThongBao/${item.maThongBao}/da-doc`
     );
 
-    setItems(previous =>
-      previous.map(n =>
-        n.maThongBao === item.maThongBao
-          ? { ...n, daDoc: true }
+    setItems((previous) =>
+      previous.map((n) =>
+        n.maThongBao ===
+        item.maThongBao
+          ? {
+              ...n,
+              daDoc: true,
+              ngayDoc:
+                new Date().toISOString(),
+            }
           : n
       )
     );
 
-    setCount(previous =>
-      Math.max(0, previous - 1)
+    setCount((previous) =>
+      Math.max(
+        0,
+        previous - 1
+      )
     );
   }
 
+  // =====================================================
+  // ĐỌC TẤT CẢ
+  // =====================================================
+
   async function markAllRead() {
-    if (saving || count === 0) return;
+    if (
+      saving ||
+      count === 0
+    ) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -625,21 +884,32 @@ export default function ThongBao({
 
       setToast(null);
 
+      setCount(0);
+
+      setItems((previous) =>
+        previous.map((item) => ({
+          ...item,
+          daDoc: true,
+          ngayDoc:
+            item.ngayDoc ||
+            new Date().toISOString(),
+        }))
+      );
+
       await loadNotifications();
 
     } catch {
       setError(
         "Không thể đánh dấu đã đọc."
       );
-
     } finally {
       setSaving(false);
     }
   }
 
-  // =======================================
-  // OPEN NOTIFICATION
-  // =======================================
+  // =====================================================
+  // MỞ THÔNG BÁO
+  // =====================================================
 
   async function openItem(
     item: ThongBaoItem
@@ -651,8 +921,6 @@ export default function ThongBao({
 
       await markRead(item);
 
-      setOpen(false);
-
       setToast(null);
 
       const route = getRoute(
@@ -661,6 +929,9 @@ export default function ThongBao({
       );
 
       if (route) {
+        setOpen(false);
+
+        onNavigate?.();
         navigate(route, {
           state: {
             maChiNhanh:
@@ -679,18 +950,20 @@ export default function ThongBao({
       setError(
         "Không thể mở thông báo."
       );
-
     } finally {
       setSaving(false);
     }
   }
 
-  // =======================================
-  // LOAD MORE
-  // =======================================
+  // =====================================================
+  // TẢI THÊM THÔNG BÁO CŨ
+  // =====================================================
 
   async function loadMore() {
-    if (loading || loadingRef.current) {
+    if (
+      loading ||
+      loadingRef.current
+    ) {
       return;
     }
 
@@ -705,71 +978,104 @@ export default function ThongBao({
           {
             params: {
               trang: page + 1,
-              soLuong: 30,
+              soLuong: PAGE_SIZE,
             },
           }
         );
 
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) {
+        return;
+      }
 
-      const data = response.data;
+      const data =
+        response.data;
 
-      setItems(previous => {
+      const danhSach =
+        data.danhSach || [];
+
+      danhSach.forEach((item) => {
+        seenIds.current.add(
+          item.maThongBao
+        );
+      });
+
+      setItems((previous) => {
         const map = new Map(
-          previous.map(n => [
+          previous.map((n) => [
             n.maThongBao,
             n,
           ])
         );
 
-        data.danhSach.forEach(n => {
-          map.set(n.maThongBao, n);
+        danhSach.forEach((n) => {
+          map.set(
+            n.maThongBao,
+            n
+          );
         });
 
-        return Array.from(map.values());
+        return Array.from(
+          map.values()
+        );
       });
 
-      setPage(page + 1);
+      setPage((previous) =>
+        previous + 1
+      );
 
       setTotal(data.tongSo);
 
       setCount(data.soChuaDoc);
 
-    } catch {
-      setError(
-        "Không tải được thông báo cũ hơn."
-      );
+      setError("");
 
+    } catch {
+      if (mountedRef.current) {
+        setError(
+          "Không tải được thông báo cũ hơn."
+        );
+      }
     } finally {
       loadingRef.current = false;
 
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
 
-      if (refreshPending.current) {
-        refreshPending.current = false;
-        void loadNotifications();
+        if (
+          refreshPending.current
+        ) {
+          refreshPending.current = false;
+
+          void loadNotifications();
+        }
       }
     }
   }
 
-  if (!allowed) return null;
+  // =====================================================
+  // RENDER
+  // =====================================================
+
+  if (!allowed) {
+    return null;
+  }
 
   const visibleItems = items.filter(
-    item =>
-      tab === "all" || !item.daDoc
+    (item) =>
+      tab === "all" ||
+      !item.daDoc
   );
 
-  // =======================================
-  // RENDER
-  // =======================================
+  const employee =
+    vaiTro === "NhanVien";
 
   return (
     <div
-      className="nt-root"
+      className={variant === "sidebar" ? "nt-root nt-sidebar" : "nt-root"}
       ref={rootRef}
     >
 
-      {/* BELL */}
+      {/* NÚT CHUÔNG */}
 
       <button
         type="button"
@@ -795,42 +1101,52 @@ export default function ThongBao({
 
         {count > 0 && (
           <span className="nt-badge">
-            {count > 99 ? "99+" : count}
+            {count > 99
+              ? "99+"
+              : count}
           </span>
         )}
-
       </button>
 
-      {/* NOTIFICATION PANEL */}
+      {/* KHUNG THÔNG BÁO */}
 
       {open && (
         <section className="nt-panel">
 
-          <header className="nt-header">
+          {/* HEADER */}
 
+          <header className="nt-header">
             <div>
               <small>
                 RESTOREVENUE AI
               </small>
 
-              <h2>Thông báo</h2>
+              <h2>
+                {employee
+                  ? "Thông báo cá nhân"
+                  : "Thông báo"}
+              </h2>
 
               <p>
-                Cập nhật hoạt động nhà hàng
+                {employee
+                  ? "Lịch làm việc và cập nhật dành cho bạn"
+                  : "Cập nhật hoạt động nhà hàng"}
               </p>
             </div>
 
             <button
+              type="button"
               className="nt-icon-btn"
               aria-label="Đóng thông báo"
-              onClick={() => setOpen(false)}
+              onClick={() =>
+                setOpen(false)
+              }
             >
               <Icon name="close" />
             </button>
-
           </header>
 
-          {/* CONNECTION STATUS */}
+          {/* KẾT NỐI */}
 
           <div className="nt-connection">
             <span
@@ -846,13 +1162,14 @@ export default function ThongBao({
               : "Cập nhật định kỳ"}
           </div>
 
-          {/* FILTER */}
+          {/* BỘ LỌC */}
 
           <div className="nt-toolbar">
 
             <div className="nt-tabs">
 
               <button
+                type="button"
                 className={
                   tab === "all"
                     ? "active"
@@ -866,6 +1183,7 @@ export default function ThongBao({
               </button>
 
               <button
+                type="button"
                 className={
                   tab === "unread"
                     ? "active"
@@ -878,13 +1196,16 @@ export default function ThongBao({
                 Chưa đọc
 
                 {count > 0 && (
-                  <span>{count}</span>
+                  <span>
+                    {count}
+                  </span>
                 )}
               </button>
 
             </div>
 
             <button
+              type="button"
               className="nt-read-all"
               disabled={
                 saving ||
@@ -904,7 +1225,7 @@ export default function ThongBao({
 
           </div>
 
-          {/* NOTIFICATION LIST */}
+          {/* DANH SÁCH */}
 
           <div className="nt-list">
 
@@ -913,8 +1234,11 @@ export default function ThongBao({
                 <p>{error}</p>
 
                 <button
+                  type="button"
                   onClick={() =>
-                    void loadNotifications(true)
+                    void loadNotifications(
+                      true
+                    )
                   }
                 >
                   Thử lại
@@ -922,83 +1246,109 @@ export default function ThongBao({
               </div>
             )}
 
-            {visibleItems.map(item => {
-              const style = getStyle(item);
+            {visibleItems.map(
+              (item) => {
+                const style =
+                  getStyle(item);
 
-              return (
-                <button
-                  key={item.maThongBao}
-                  disabled={saving}
-                  className={
-                    `nt-item ${
+                const hasRoute =
+                  Boolean(
+                    getRoute(
+                      item,
+                      vaiTro
+                    )
+                  );
+
+                return (
+                  <button
+                    type="button"
+                    key={
+                      item.maThongBao
+                    }
+                    disabled={saving}
+                    className={`nt-item ${
                       item.daDoc
                         ? "read"
                         : "unread"
                     } ${
-                      item.mucDo === "KhanCap"
+                      item.mucDo ===
+                      "KhanCap"
                         ? "urgent"
                         : ""
-                    }`
-                  }
-                  onClick={() =>
-                    void openItem(item)
-                  }
-                >
-
-                  <div
-                    className={
-                      `nt-item-icon ${style.color}`
+                    }`}
+                    onClick={() =>
+                      void openItem(item)
                     }
                   >
-                    <Icon
-                      name={style.icon}
-                    />
-                  </div>
 
-                  <div className="nt-content">
+                    <div
+                      className={
+                        `nt-item-icon ${style.color}`
+                      }
+                    >
+                      <Icon
+                        name={
+                          style.icon
+                        }
+                      />
+                    </div>
 
-                    <div className="nt-item-title">
-                      <strong>
-                        {item.tieuDe}
-                      </strong>
+                    <div className="nt-content">
 
-                      {!item.daDoc && (
-                        <span className="nt-dot" />
+                      <div className="nt-item-title">
+                        <strong>
+                          {item.tieuDe}
+                        </strong>
+
+                        {!item.daDoc && (
+                          <span className="nt-dot" />
+                        )}
+                      </div>
+
+                      <p>
+                        {item.noiDung}
+                      </p>
+
+                      <div className="nt-meta">
+
+                        {item.tenChiNhanh && (
+                          <span>
+                            {item.tenChiNhanh}
+                          </span>
+                        )}
+
+                        <span>
+                          {timeAgo(
+                            item.ngayTao
+                          )}
+                        </span>
+
+                      </div>
+
+                      {item.mucDo ===
+                        "KhanCap" && (
+                        <span className="nt-urgent-label">
+                          Cần xử lý ngay
+                        </span>
                       )}
-                    </div>
-
-                    <p>{item.noiDung}</p>
-
-                    <div className="nt-meta">
-
-                      <span>
-                        {item.tenChiNhanh}
-                      </span>
-
-                      <span>
-                        {timeAgo(item.ngayTao)}
-                      </span>
 
                     </div>
 
-                    {item.mucDo === "KhanCap" && (
-                      <span className="nt-urgent-label">
-                        Cần xử lý ngay
-                      </span>
+                    {hasRoute && (
+                      <div className="nt-item-arrow">
+                        <Icon
+                          name="arrow"
+                          size={16}
+                        />
+                      </div>
                     )}
 
-                  </div>
+                  </button>
+                );
+              }
+            )}
 
-                  <div className="nt-item-arrow">
-                    <Icon
-                      name="arrow"
-                      size={16}
-                    />
-                  </div>
-
-                </button>
-              );
-            })}
+            {/* EMPTY STATE */}
 
             {!visibleItems.length &&
               !loading &&
@@ -1014,28 +1364,38 @@ export default function ThongBao({
 
                   <strong>
                     {tab === "unread"
-                      ? "Đã đọc hết thông báo"
+                      ? count === 0
+                        ? "Đã đọc hết thông báo"
+                        : "Không có thông báo chưa đọc trong danh sách này"
                       : "Chưa có thông báo"}
                   </strong>
 
                   <p>
                     {tab === "unread"
-                      ? "Bạn không có thông báo chưa đọc trong danh sách hiện tại."
+                      ? count > 0
+                        ? "Bạn có thể tải thêm thông báo cũ hơn."
+                        : "Bạn đã đọc tất cả thông báo."
                       : "Thông báo mới sẽ xuất hiện tại đây."}
                   </p>
 
                 </div>
               )}
 
+            {/* LOADING */}
+
             {loading && (
               <div className="nt-loading">
                 <span />
+
                 Đang tải thông báo...
               </div>
             )}
 
+            {/* LOAD MORE */}
+
             {items.length < total && (
               <button
+                type="button"
                 className="nt-more"
                 disabled={loading}
                 onClick={() =>
@@ -1056,9 +1416,28 @@ export default function ThongBao({
               {total} thông báo
             </span>
 
+            {employee && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+
+                  onNavigate?.();
+                  navigate(
+                    "/khong-gian-nhan-vien?tab=thong-bao"
+                  );
+                }}
+              >
+                Xem toàn bộ
+              </button>
+            )}
+
             <button
+              type="button"
               onClick={() =>
-                void loadNotifications(true)
+                void loadNotifications(
+                  true
+                )
               }
             >
               <Icon
@@ -1074,27 +1453,27 @@ export default function ThongBao({
         </section>
       )}
 
-      {/* LIVE TOAST */}
+      {/* POPUP THÔNG BÁO MỚI */}
 
       {toast && (
         <div
-          className={
-            `nt-toast ${
-              toast.mucDo === "KhanCap"
-                ? "urgent"
-                : ""
-            }`
-          }
+          className={`nt-toast ${
+            toast.mucDo === "KhanCap"
+              ? "urgent"
+              : ""
+          }`}
           role="status"
         >
 
-          <div className={
-            `nt-item-icon ${
-              getStyle(toast).color
-            }`
-          }>
+          <div
+            className={
+              `nt-item-icon ${getStyle(toast).color}`
+            }
+          >
             <Icon
-              name={getStyle(toast).icon}
+              name={
+                getStyle(toast).icon
+              }
               size={25}
             />
           </div>
@@ -1109,9 +1488,13 @@ export default function ThongBao({
               {toast.tieuDe}
             </strong>
 
-            <p>{toast.noiDung}</p>
+            <p>
+              {toast.noiDung}
+            </p>
 
             <button
+              type="button"
+              disabled={saving}
               onClick={() =>
                 void openItem(toast)
               }
@@ -1127,9 +1510,12 @@ export default function ThongBao({
           </div>
 
           <button
+            type="button"
             className="nt-icon-btn"
             aria-label="Đóng popup"
-            onClick={() => setToast(null)}
+            onClick={() =>
+              setToast(null)
+            }
           >
             <Icon
               name="close"

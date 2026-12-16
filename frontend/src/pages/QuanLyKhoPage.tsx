@@ -252,9 +252,32 @@ function StockLevel({ item }: { item: TonKho }) {
 // =====================================================
 // COMPONENT CHÍNH
 // =====================================================
-
+type ChiNhanh = {
+  maChiNhanh: number;
+  tenChiNhanh: string;
+  trangThai: boolean;
+};
 export default function QuanLyKhoPage() {
   const navigate = useNavigate();
+  const [laChuQuan] = useState(() => {
+  try {
+    const user = JSON.parse(
+      localStorage.getItem("user") || "{}"
+    );
+
+    return (
+      (user.vaiTro || user.VaiTro) === "ChuQuan"
+    );
+  } catch {
+    return false;
+  }
+});
+
+const [chiNhanhs, setChiNhanhs] =
+  useState<ChiNhanh[]>([]);
+
+const [duLieuSanSang, setDuLieuSanSang] =
+  useState(false);
 
   const [tab, setTab] =
     useState<Tab>("ton-kho");
@@ -419,6 +442,7 @@ export default function QuanLyKhoPage() {
   // =====================================================
 
   async function taiDuLieu(chiNhanh: number) {
+    setDuLieuSanSang(false);
     const ketQua = await Promise.allSettled([
       api.get<TonKho[]>(
         `/TonKho/chi-nhanh/${chiNhanh}`
@@ -504,60 +528,238 @@ export default function QuanLyKhoPage() {
     if (cacLoi.length) {
       throw new Error(cacLoi.join(" | "));
     }
+    setDuLieuSanSang(true);
   }
 
   useEffect(() => {
-    async function khoiTao() {
-      try {
-        setLoading(true);
+  async function khoiTao() {
+    try {
+      setLoading(true);
+      setLoi("");
+      setDuLieuSanSang(false);
 
-        const user = JSON.parse(
-          localStorage.getItem("user") || "{}"
-        );
+      const user = JSON.parse(
+        localStorage.getItem("user") || "{}"
+      );
 
+      // ========================================
+      // CHỦ QUÁN
+      // ========================================
+
+      if (
+        (user.vaiTro || user.VaiTro) === "ChuQuan"
+      ) {
         const response =
-          await api.get<NhanVien[]>("/NhanVien");
+          await api.get<ChiNhanh[]>(
+            "/ChiNhanh"
+          );
 
-        const nhanVien = response.data.find(
-          n =>
-            user.maTaiKhoan != null &&
-            n.maTaiKhoan != null
-              ? n.maTaiKhoan === user.maTaiKhoan
-              : n.tenDangNhap ===
-                (user.tenDangNhap || user.TenDangNhap)
-        );
+        const danhSach =
+          response.data.filter(
+            cn => cn.trangThai
+          );
 
-        if (!nhanVien?.maChiNhanh) {
+        setChiNhanhs(danhSach);
+
+        if (!danhSach.length) {
           throw new Error(
-            "Không xác định được chi nhánh quản lý."
+            "Không có chi nhánh đang hoạt động."
           );
         }
 
+        const chiNhanh = danhSach[0];
+
         setMaChiNhanh(
-          nhanVien.maChiNhanh
+          chiNhanh.maChiNhanh
         );
 
         setTenChiNhanh(
-          nhanVien.tenChiNhanh ||
-          `Chi nhánh ${nhanVien.maChiNhanh}`
+          chiNhanh.tenChiNhanh
         );
 
         await taiDuLieu(
-          nhanVien.maChiNhanh
+          chiNhanh.maChiNhanh
         );
 
-      } catch (error) {
-
-        setLoi(xuLyLoi(error));
-
-      } finally {
-
-        setLoading(false);
+        return;
       }
-    }
 
-    void khoiTao();
-  }, []);
+      // ========================================
+      // QUẢN LÝ CHI NHÁNH
+      // ========================================
+
+      const response =
+        await api.get<NhanVien[]>(
+          "/NhanVien"
+        );
+
+      const maTaiKhoan =
+        user.maTaiKhoan ??
+        user.MaTaiKhoan;
+
+      const nhanVien = response.data.find(
+        n =>
+          maTaiKhoan != null &&
+          n.maTaiKhoan != null
+            ? String(n.maTaiKhoan) ===
+              String(maTaiKhoan)
+            : n.tenDangNhap ===
+              (
+                user.tenDangNhap ||
+                user.TenDangNhap
+              )
+      );
+
+      if (!nhanVien?.maChiNhanh) {
+        throw new Error(
+          "Không xác định được chi nhánh quản lý."
+        );
+      }
+
+      setChiNhanhs([
+        {
+          maChiNhanh:
+            nhanVien.maChiNhanh,
+
+          tenChiNhanh:
+            nhanVien.tenChiNhanh ||
+            `Chi nhánh ${nhanVien.maChiNhanh}`,
+
+          trangThai: true,
+        },
+      ]);
+
+      setMaChiNhanh(
+        nhanVien.maChiNhanh
+      );
+
+      setTenChiNhanh(
+        nhanVien.tenChiNhanh ||
+        `Chi nhánh ${nhanVien.maChiNhanh}`
+      );
+
+      await taiDuLieu(
+        nhanVien.maChiNhanh
+      );
+    } catch (error) {
+      setLoi(xuLyLoi(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  void khoiTao();
+}, []);
+async function doiChiNhanh(value: string) {
+  if (
+    !laChuQuan ||
+    saving ||
+    loading ||
+    dangTaiChiTiet ||
+    canXacMinhGiaoDich ||
+    requestLock.current
+  ) {
+    return;
+  }
+
+  const id = Number(value);
+
+  if (id === maChiNhanh)
+    return;
+
+  const chiNhanh = chiNhanhs.find(
+    cn => cn.maChiNhanh === id
+  );
+
+  if (!chiNhanh)
+    return;
+
+  const coDuLieuDangNhap =
+    maNhaCungCap !== 0 ||
+    dongNhap.some(
+      d =>
+        d.maNguyenLieu > 0 ||
+        !!d.soLuong ||
+        !!d.donGiaNhap
+    ) ||
+    dongXuat.some(
+      d =>
+        d.maNguyenLieu > 0 ||
+        !!d.soLuong
+    ) ||
+    Object.values(tieuDung).some(
+      value => !!value
+    ) ||
+    !!ghiChuNhap ||
+    !!ghiChuXuat ||
+    !!ghiChuTieuDung;
+
+  if (
+    coDuLieuDangNhap &&
+    !window.confirm(
+      "Dữ liệu chưa lưu sẽ bị xóa khi chuyển chi nhánh. Bạn có muốn tiếp tục?"
+    )
+  ) {
+    return;
+  }
+
+  try {
+    requestLock.current = true;
+
+    setLoading(true);
+    setDuLieuSanSang(false);
+
+    setLoi("");
+    setThongBao("");
+
+    setMaChiNhanh(id);
+
+    setTenChiNhanh(
+      chiNhanh.tenChiNhanh
+    );
+
+    // Xóa dữ liệu của chi nhánh cũ.
+
+    setTonKho([]);
+    setPhieuNhap([]);
+    setPhieuXuat([]);
+
+    setNguyenLieu([]);
+    setDanhMuc([]);
+    setNhaCungCap([]);
+
+    // Xóa các phiếu đang nhập dở.
+
+    setDongNhap([taoDong()]);
+    setDongXuat([taoDong()]);
+
+    setMaNhaCungCap(0);
+
+    setGhiChuNhap("");
+    setGhiChuXuat("");
+    setGhiChuTieuDung("");
+
+    setLyDoXuat("Hao hụt");
+
+    setTieuDung({});
+
+    setTuKhoa("");
+    setBoLoc("all");
+    setLocDanhMuc("all");
+
+    setChiTietPhieu(null);
+    setTonKhoDangSua(null);
+
+    setTab("ton-kho");
+
+    await taiDuLieu(id);
+  } catch (error) {
+    setLoi(xuLyLoi(error));
+  } finally {
+    requestLock.current = false;
+    setLoading(false);
+  }
+}
 
   // =====================================================
   // LÀM MỚI
@@ -854,11 +1056,12 @@ export default function QuanLyKhoPage() {
       0
     );
 
-  const khoaLuu =
-    saving ||
-    loading ||
-    !maChiNhanh ||
-    canXacMinhGiaoDich;
+ const khoaLuu =
+  saving ||
+  loading ||
+  !maChiNhanh ||
+  !duLieuSanSang ||
+  canXacMinhGiaoDich;
 
   // =====================================================
   // LẬP PHIẾU NHẬP
@@ -920,16 +1123,27 @@ export default function QuanLyKhoPage() {
       setSaving(true);
 
       const response =
-        await api.post("/PhieuNhap", {
-          maNhaCungCap,
-          ghiChu: ghiChuNhap,
+  await api.post(
+    "/PhieuNhap",
+    {
+      maNhaCungCap,
 
-          chiTiet: dongNhap.map(d => ({
-            maNguyenLieu: d.maNguyenLieu,
-            soLuong: Number(d.soLuong),
-            donGiaNhap: Number(d.donGiaNhap),
-          })),
-        });
+      ghiChu: ghiChuNhap,
+
+      chiTiet: dongNhap.map(d => ({
+        maNguyenLieu: d.maNguyenLieu,
+
+        soLuong: Number(d.soLuong),
+
+        donGiaNhap: Number(d.donGiaNhap),
+      })),
+    },
+    {
+      params: {
+        maChiNhanh,
+      },
+    }
+  );
 
       setDongNhap([taoDong()]);
       setMaNhaCungCap(0);
@@ -997,17 +1211,25 @@ export default function QuanLyKhoPage() {
       setSaving(true);
 
       const response =
-        await api.post("/PhieuXuat", {
+  await api.post(
+    "/PhieuXuat",
+    {
+      lyDoXuat: lyDoXuat.trim(),
 
-          lyDoXuat: lyDoXuat.trim(),
-          ghiChu: ghiChuXuat,
+      ghiChu: ghiChuXuat,
 
-          chiTiet: dongXuat.map(d => ({
-            maNguyenLieu: d.maNguyenLieu,
-            soLuong: Number(d.soLuong),
-          })),
+      chiTiet: dongXuat.map(d => ({
+        maNguyenLieu: d.maNguyenLieu,
 
-        });
+        soLuong: Number(d.soLuong),
+      })),
+    },
+    {
+      params: {
+        maChiNhanh,
+      },
+    }
+  );
 
       setDongXuat([taoDong()]);
       setGhiChuXuat("");
@@ -1121,17 +1343,25 @@ export default function QuanLyKhoPage() {
       setSaving(true);
 
       const response =
-        await api.post("/PhieuXuat", {
+  await api.post(
+    "/PhieuXuat",
+    {
+      lyDoXuat: LY_DO_TIEU_DUNG,
 
-          lyDoXuat: LY_DO_TIEU_DUNG,
-          ghiChu: ghiChuTieuDung,
+      ghiChu: ghiChuTieuDung,
 
-          chiTiet: chiTiet.map(d => ({
-            maNguyenLieu: d.maNguyenLieu,
-            soLuong: Number(d.soLuong),
-          })),
+      chiTiet: chiTiet.map(d => ({
+        maNguyenLieu: d.maNguyenLieu,
 
-        });
+        soLuong: Number(d.soLuong),
+      })),
+    },
+    {
+      params: {
+        maChiNhanh,
+      },
+    }
+  );
 
       setTieuDung({});
       setGhiChuTieuDung("");
@@ -1696,6 +1926,50 @@ export default function QuanLyKhoPage() {
         />
 
       </section>
+            
+
+      {/* CHỌN CHI NHÁNH - CHỦ QUÁN */}
+
+      {laChuQuan && (
+        <section className="kho-branch-selector">
+          <div>
+            <strong>Chi nhánh quản lý</strong>
+
+            <p>
+              Chọn chi nhánh để xem và thực hiện
+              các giao dịch kho.
+            </p>
+          </div>
+
+          <select
+            value={maChiNhanh || ""}
+            disabled={
+              loading ||
+              saving ||
+              dangTaiChiTiet ||
+              canXacMinhGiaoDich
+            }
+            onChange={e =>
+              void doiChiNhanh(e.target.value)
+            }
+          >
+            <option value="">
+              Chọn chi nhánh
+            </option>
+
+            {chiNhanhs.map(cn => (
+              <option
+                key={cn.maChiNhanh}
+                value={cn.maChiNhanh}
+              >
+                {cn.tenChiNhanh}
+              </option>
+            ))}
+          </select>
+        </section>
+      )}
+
+     
 
       {/* TAB NGHIỆP VỤ */}
 

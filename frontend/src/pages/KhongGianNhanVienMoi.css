@@ -1,0 +1,1782 @@
+/* ========================================
+   RESTOREVENUE AI - EMPLOYEE WORKSPACE
+======================================== */
+
+.kgm {
+  --kgm-green: #193d30;
+  --kgm-dark: #153427;
+  --kgm-gold: #c9ab71;
+  --kgm-bg: #f6f5ef;
+  --kgm-white: #fff;
+  --kgm-text: #233c30;
+  --kgm-muted: #788478;
+  --kgm-border: #e3e6dd;
+
+  min-height: 100vh;
+  min-width: 0;
+  width: 100%;
+  padding: 35px clamp(18px, 3vw, 45px);
+  color: var(--kgm-text);
+  background: var(--kgm-bg);
+  box-sizing: border-box;
+}
+
+.kgm *,
+.kgm *::before,
+.kgm *::after {
+  box-sizing: border-box;
+}
+
+.kgm h1,
+.kgm h2,
+.kgm h3,
+.kgm p {
+  margin: 0;
+}
+
+.kgm button,
+.kgm input,
+.kgm select,
+.kgm textarea {
+  font: inherit;
+}
+
+.kgm button {
+  cursor: pointer;
+}
+
+.kgm button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.kgm-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 8px 0 26px;
+}
+
+.kgm-back {
+  color: #8e7647;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.kgm-header h1 {
+  margin: 13px 0 7px;
+  color: var(--kgm-green);
+  font-size: clamp(28px, 3vw, 43px);
+  font-weight: 850;
+  letter-spacing: -1.25px;
+  line-height: 1.15;
+}
+
+.kgm-header p {
+  color: var(--kgm-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   MENU
+======================================== */
+
+.kgm-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.kgm-tabs > button {
+  position: relative;
+  min-width: 0;
+  min-height: 80px;
+  padding: 14px 10px;
+  border: 1px solid #e0e5dc;
+  background: #fff;
+  color: var(--kgm-green);
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.kgm-tabs > button span {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.kgm-tabs > button:hover {
+  background: #edf2e9;
+  border-color: #c5d3c2;
+}
+
+.kgm-tabs > button.active {
+  background: var(--kgm-green);
+  color: white;
+  border-color: var(--kgm-green);
+}
+
+.kgm-tabs > button.active svg {
+  color: #e0c58d;
+}
+
+.kgm-tabs > button b {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  border-radius: 20px;
+  background: #f0dfb6;
+  color: #775c2b;
+}
+
+/* ========================================
+   PANEL CHÍNH
+======================================== */
+
+.kgm-panel {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(17px, 2.5vw, 30px);
+  background: #fff;
+  border: 1px solid var(--kgm-border);
+  border-radius: 18px;
+  box-shadow: 0 4px 18px #253b2605;
+}
+
+.kgm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-bottom: 23px;
+}
+
+.kgm-section-head h2 {
+  color: var(--kgm-green);
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.45px;
+}
+
+.kgm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.kgm-button.primary {
+  color: white;
+  background: var(--kgm-green);
+  border-color: var(--kgm-green);
+}
+
+.kgm-button.primary:hover:not(:disabled) {
+  background: #2c5d44;
+}
+
+.kgm-button.outline {
+  color: var(--kgm-green);
+  background: white;
+  border-color: #dce3d8;
+}
+
+.kgm-button.outline:hover:not(:disabled) {
+  background: #eef3eb;
+}
+
+.kgm-button.danger {
+  color: #a1473d;
+  background: #fff7f4;
+  border-color: #efdad5;
+}
+
+.kgm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+/* ========================================
+   HỒ SƠ
+======================================== */
+
+.kgm-profile {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  background: #f2f4ec;
+  border: 1px solid #e4e9de;
+  border-radius: 14px;
+}
+
+.kgm-avatar {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dfe8da;
+  border: 3px solid #fff;
+  color: var(--kgm-green);
+  font-size: 33px;
+  font-weight: 800;
+}
+
+.kgm-profile-name h3 {
+  color: var(--kgm-green);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.kgm-profile-name p {
+  color: var(--kgm-muted);
+  font-size: 14px;
+  margin: 6px 0 10px;
+}
+
+.kgm-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0 20px;
+}
+
+.kgm-details > div {
+  padding: 18px 12px;
+  border-bottom: 1px solid #e9ece6;
+}
+
+.kgm-details dt {
+  color: var(--kgm-muted);
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+.kgm-details dd {
+  color: var(--kgm-green);
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kgm-muted {
+  color: var(--kgm-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 10px 0 !important;
+}
+
+/* ========================================
+   FORM
+======================================== */
+
+.kgm-form {
+  padding: 23px;
+  border: 1px solid #dfe6da;
+  border-radius: 14px;
+  background: #f7f8f3;
+  margin-bottom: 23px;
+}
+
+.kgm-form h3 {
+  color: var(--kgm-green);
+  font-weight: 750;
+  font-size: 18px;
+  margin-bottom: 17px;
+}
+
+.kgm-form-title {
+  margin-bottom: 18px;
+}
+
+.kgm-form-title h3 {
+  margin-bottom: 5px;
+}
+
+.kgm-form-title p {
+  color: var(--kgm-muted);
+  font-size: 13px;
+}
+
+.kgm-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+}
+
+.kgm-form-grid label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kgm-form-grid label > span {
+  color: #375443;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kgm-wide {
+  grid-column: 1 / -1;
+}
+
+.kgm-form-grid input,
+.kgm-form-grid select,
+.kgm-form-grid textarea,
+.kgm-toolbar select,
+.kgm-review textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 11px 13px;
+  color: var(--kgm-text);
+  background: #fff;
+  border: 1px solid #dce3d8;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+}
+
+.kgm textarea {
+  resize: vertical;
+}
+
+.kgm :is(input, select, textarea):focus {
+  border-color: #8ca78e;
+  box-shadow: 0 0 0 3px #193d3010;
+}
+
+.kgm :is(button, a):focus-visible {
+  outline: 3px solid var(--kgm-gold);
+  outline-offset: 3px;
+}
+
+.kgm-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid #e0e5db;
+}
+
+.kgm-hour-total small {
+  display: block;
+  color: var(--kgm-muted);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.kgm-hour-total strong {
+  color: var(--kgm-green);
+  font-weight: 850;
+  font-size: 23px;
+}
+
+/* ========================================
+   THỐNG KÊ VÀ BỘ LỌC
+======================================== */
+
+.kgm-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.kgm-summary-grid article {
+  padding: 18px;
+  background: #f7f8f4;
+  border: 1px solid #e6eae1;
+  border-radius: 11px;
+}
+
+.kgm-summary-grid small {
+  display: block;
+  color: #7b897c;
+  font-size: 13px;
+}
+
+.kgm-summary-grid strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 29px;
+  font-weight: 800;
+  color: var(--kgm-green);
+}
+
+.kgm-summary-grid .kgm-gold-text {
+  color: #a2854e;
+}
+
+.kgm-summary-grid .kgm-red-text {
+  color: #af6458;
+}
+
+.kgm-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 17px;
+}
+
+.kgm-toolbar select {
+  width: auto;
+  min-width: 145px;
+}
+
+.kgm-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 9px;
+  min-width: 155px;
+  max-width: 425px;
+  padding: 0 13px;
+  border: 1px solid #dfe5dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #819484;
+}
+
+.kgm-search:focus-within {
+  border-color: #79957b;
+}
+
+.kgm-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--kgm-text);
+  font-size: 13px;
+  box-shadow: none !important;
+}
+
+/* ========================================
+   DANH SÁCH
+======================================== */
+
+.kgm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kgm-item {
+  padding: 20px;
+  border: 1px solid #e0e5dc;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.kgm-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.kgm-item-head h3 {
+  font-size: 16px;
+  color: var(--kgm-green);
+  font-weight: 750;
+}
+
+.kgm-item-head small,
+.kgm-item > small {
+  color: var(--kgm-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.kgm-item > p,
+.kgm-note p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--kgm-text);
+  line-height: 1.65;
+}
+
+.kgm-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 9px;
+  margin-bottom: 13px;
+}
+
+.kgm-comparison > div {
+  padding: 12px;
+  background: #f5f7f2;
+  border-radius: 8px;
+}
+
+.kgm-comparison small {
+  display: block;
+  color: var(--kgm-muted);
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.kgm-comparison p {
+  font-size: 13px;
+  color: var(--kgm-green);
+  line-height: 1.65;
+}
+
+.kgm-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kgm-note {
+  padding: 13px;
+  background: #faf5e7;
+  border-left: 3px solid var(--kgm-gold);
+  margin: 12px 0;
+  font-size: 13px;
+  color: #887044;
+  border-radius: 5px;
+}
+
+.kgm-review {
+  border-top: 1px solid #e6ebe1;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+/* ========================================
+   STATUS
+======================================== */
+
+.kgm-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.kgm-badge.success {
+  background: #e5efe2;
+  color: #3c724c;
+}
+
+.kgm-badge.pending {
+  background: #f6ecd6;
+  color: #96722e;
+}
+
+.kgm-badge.danger {
+  background: #fae8e5;
+  color: #aa574a;
+}
+
+.kgm-badge.neutral {
+  background: #eef1eb;
+  color: #708071;
+}
+
+/* ========================================
+   THÔNG BÁO
+======================================== */
+
+.kgm-segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f0f2ec;
+  border-radius: 9px;
+}
+
+.kgm-segments button {
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: #778477;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.kgm-segments button.active {
+  background: #fff;
+  color: var(--kgm-green);
+  box-shadow: 0 2px 5px #193d3010;
+}
+
+.kgm-notice {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 17px;
+  background: #fff;
+  border: 1px solid #e1e6dd;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.kgm-notice.unread {
+  background: #f2f6ef;
+  border-color: #d1dfcc;
+}
+
+.kgm-notice:hover:not(:disabled) {
+  border-color: #9db79e;
+}
+
+.kgm-notice-icon,
+.kgm-book-icon {
+  width: 43px;
+  height: 43px;
+  background: #e9f0e4;
+  color: var(--kgm-green);
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.kgm-notice-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.kgm-notice-body strong {
+  color: var(--kgm-green);
+  font-size: 14px;
+}
+
+.kgm-notice-body p {
+  margin: 6px 0;
+  color: #637566;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.kgm-notice-body small {
+  color: #859285;
+  font-size: 11px;
+}
+
+.kgm-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kgm-gold);
+  flex-shrink: 0;
+}
+
+.kgm-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding-top: 20px;
+  color: var(--kgm-muted);
+  font-size: 13px;
+}
+
+/* ========================================
+   SỔ TAY NHÂN VIÊN
+======================================== */
+
+.kgm-book {
+  border: 1px solid #e1e6dd;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.kgm-book summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px;
+  cursor: pointer;
+  list-style: none;
+  background: white;
+}
+
+.kgm-book summary::-webkit-details-marker {
+  display: none;
+}
+
+.kgm-book summary strong {
+  display: block;
+  color: var(--kgm-green);
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+
+.kgm-book summary small {
+  color: var(--kgm-muted);
+  font-size: 11px;
+}
+
+.kgm-book[open] summary {
+  background: #f6f8f3;
+}
+
+.kgm-expand {
+  color: #af935a;
+  margin-left: auto;
+  font-size: 24px;
+  transition: transform 0.15s;
+}
+
+.kgm-book[open] .kgm-expand {
+  transform: rotate(90deg);
+}
+
+.kgm-book-content {
+  padding: 20px;
+  color: #506553;
+  font-size: 14px;
+  line-height: 1.85;
+  border-top: 1px solid #e6ebe1;
+}
+
+/* ========================================
+   FEEDBACK
+======================================== */
+
+.kgm-empty {
+  min-height: 160px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 13px;
+  padding: 25px;
+  color: #8c9b8c;
+  background: #fafbf8;
+  border: 1px dashed #dce4d8;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.kgm-empty p {
+  font-size: 14px;
+}
+
+.kgm-alert {
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.kgm-alert.error {
+  background: #fbece8;
+  color: #a04637;
+  border: 1px solid #efcec5;
+}
+
+.kgm-alert.success {
+  background: #eaf3e6;
+  color: #386b42;
+  border: 1px solid #d0e4ca;
+}
+
+/* ========================================
+   TINH CHỈNH LỊCH LÀM VIỆC HIỆN CÓ
+======================================== */
+
+.kgm .rrw-banner {
+  padding: 17px 18px;
+  border-radius: 12px;
+  background: #f7f8f2;
+  border: 1px solid #e2e7dc;
+}
+
+.kgm .rrw-banner h3 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+
+.kgm .rrw-navigation {
+  gap: 9px;
+  margin-bottom: 19px;
+}
+
+.kgm .rrw-stats article {
+  padding: 15px;
+  min-height: 88px;
+  border-radius: 10px;
+}
+
+.kgm .rrw-stats article strong {
+  font-size: 25px;
+}
+
+.kgm-schedule-detail {
+  margin-top: 20px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 1200px) {
+  .kgm-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kgm-tabs > button {
+    min-height: 65px;
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .kgm {
+    padding: 68px 13px 25px;
+  }
+
+  .kgm-header {
+    padding-bottom: 18px;
+  }
+
+  .kgm-header h1 {
+    font-size: 29px;
+  }
+
+  .kgm-tabs {
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+
+  .kgm-tabs > button {
+    min-height: 62px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 5px;
+  }
+
+  .kgm-tabs > button span {
+    font-size: 11px;
+  }
+
+  .kgm-panel {
+    padding: 15px;
+    border-radius: 13px;
+  }
+
+  .kgm-form {
+    padding: 15px;
+  }
+
+  .kgm-form-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .kgm-profile {
+    padding: 16px;
+    gap: 13px;
+  }
+
+  .kgm-avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 25px;
+  }
+
+  .kgm-profile-name h3 {
+    font-size: 20px;
+  }
+
+  .kgm-details > div {
+    padding: 13px 6px;
+  }
+
+  .kgm-summary-grid {
+    gap: 7px;
+  }
+
+  .kgm-summary-grid article {
+    padding: 12px 9px;
+  }
+
+  .kgm-summary-grid small {
+    font-size: 11px;
+  }
+
+  .kgm-summary-grid strong {
+    font-size: 23px;
+  }
+
+  .kgm-item {
+    padding: 14px;
+  }
+
+  .kgm-item-head h3 {
+    font-size: 14px;
+  }
+
+  .kgm-toolbar select {
+    min-width: 115px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kgm *,
+  .kgm *::before,
+  .kgm *::after {
+    transition: none !important;
+  }
+}
+
+
+/* KG PREMIUM START */
+
+/* ========================================
+   BANNER DONG BO RESTOREVENUE AI
+======================================== */
+
+.kgm .kgm-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 18px;
+
+    min-height: 235px;
+    padding: 30px 40% 30px 36px;
+    margin-bottom: 24px;
+
+    background: linear-gradient(
+        115deg,
+        #fffdf7 0%,
+        #f8efd9 48%,
+        #ead6a8 100%
+    );
+
+    border: 1px solid #e4d6b8;
+    border-radius: 24px;
+
+    box-shadow: 0 6px 24px
+        rgba(77, 60, 25, .06);
+}
+
+/* Decorative gold curve */
+
+.kgm .kgm-header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+
+    width: 70%;
+    height: 220px;
+    right: 10%;
+    bottom: -175px;
+
+    border-radius: 50%;
+    background: #c7a45b20;
+    transform: rotate(-8deg);
+}
+
+/* Reuse original restaurant banner */
+
+.kgm .kgm-header::after {
+    content: "";
+
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+
+    width: 36%;
+    z-index: -1;
+
+    background:
+        url("/images/dashboard-hero.webp")
+        75% center / cover no-repeat;
+
+    border: 1px solid #fff;
+    border-radius: 70px 15px 15px 70px;
+
+    pointer-events: none;
+}
+
+.kgm .kgm-header > div {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Dashboard link */
+
+.kgm .kgm-header .kgm-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    color: #946f30;
+    font-size: 14px;
+    font-weight: 750;
+
+    text-decoration: none;
+    margin-bottom: 16px;
+}
+
+.kgm .kgm-header .kgm-back:hover {
+    color: #103f2d;
+}
+
+/* Main title */
+
+.kgm .kgm-header h1 {
+    margin: 0 0 13px;
+
+    color: #103f2d;
+    font-size: clamp(30px, 3vw, 48px);
+    font-weight: 850;
+    letter-spacing: -1.5px;
+    line-height: 1.18;
+}
+
+/* Employee and branch */
+
+.kgm .kgm-header p {
+    display: inline-flex;
+    align-items: center;
+
+    width: fit-content;
+    max-width: 100%;
+
+    margin: 0;
+    padding: 10px 14px;
+
+    background: #f1e1bc;
+    color: #806027;
+
+    border: 1px solid #e4cfa0;
+    border-radius: 9px;
+
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+/* Refresh button */
+
+.kgm .kgm-header .kgm-button {
+    position: relative;
+
+    min-height: 40px;
+    padding: 10px 17px;
+
+    background: #184732;
+    color: #ffffff;
+    border: 1px solid #184732;
+    border-radius: 10px;
+
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.kgm .kgm-header .kgm-button:hover {
+    background: #236044;
+    border-color: #236044;
+}
+
+/* ========================================
+   FUNCTION TABS
+======================================== */
+
+.kgm .kgm-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+
+    margin-bottom: 24px;
+}
+
+.kgm .kgm-tabs > button {
+    min-height: 90px;
+    padding: 15px 10px;
+
+    background: #ffffff;
+    color: #164330;
+
+    border: 1px solid #e3dfd4;
+    border-radius: 15px;
+
+    font-size: 14px;
+    font-weight: 750;
+
+    box-shadow: 0 4px 12px #193d3006;
+    transition: all .2s ease;
+}
+
+.kgm .kgm-tabs > button svg {
+    color: #1d513b;
+    width: 23px;
+    height: 23px;
+}
+
+.kgm .kgm-tabs > button:hover {
+    background: #faf4e4;
+    border-color: #cba86b;
+    transform: translateY(-2px);
+}
+
+.kgm .kgm-tabs > button.active {
+    background: linear-gradient(
+        125deg,
+        #f0dfb3,
+        #cfad70
+    );
+
+    color: #103f2d;
+    border-color: #c7a35e;
+
+    box-shadow: 0 5px 15px #a3813520;
+}
+
+.kgm .kgm-tabs > button.active svg {
+    color: #103f2d;
+}
+
+/* ========================================
+   CONTENT PANELS
+======================================== */
+
+.kgm .kgm-panel {
+    background: #ffffff;
+    border: 1px solid #e6e1d6;
+    border-radius: 22px;
+
+    padding: clamp(18px, 2.5vw, 32px);
+
+    box-shadow: 0 5px 22px #193d3008;
+}
+
+.kgm .kgm-section-head {
+    padding-left: 16px;
+    border-left: 4px solid #cda65e;
+    margin-bottom: 24px;
+}
+
+.kgm .kgm-section-head h2 {
+    margin: 0;
+    color: #103f2d;
+    font-size: clamp(23px, 2vw, 30px);
+    font-weight: 850;
+    letter-spacing: -.5px;
+}
+
+/* ========================================
+   PERSONAL PROFILE
+======================================== */
+
+.kgm .kgm-profile {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+
+    min-height: 140px;
+    padding: 26px 30px;
+    margin-bottom: 24px;
+
+    background: linear-gradient(
+        110deg,
+        #f9f4e6,
+        #eee0bf
+    );
+
+    border: 1px solid #e5d6b5;
+    border-radius: 18px;
+}
+
+.kgm .kgm-avatar {
+    width: 88px;
+    height: 88px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+    background: linear-gradient(
+        135deg,
+        #103f2d,
+        #285a42
+    );
+
+    color: #e9d099;
+    border: 3px solid #d0b175;
+    border-radius: 50%;
+
+    font-size: 34px;
+    font-weight: 850;
+
+    box-shadow: 0 5px 15px #173e3020;
+}
+
+.kgm .kgm-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.kgm .kgm-profile-name h3 {
+    margin: 0 0 6px;
+    color: #103f2d;
+    font-size: 27px;
+    font-weight: 850;
+}
+
+.kgm .kgm-profile-name p {
+    color: #786a50;
+    font-size: 15px;
+    margin: 0 0 10px;
+}
+
+/* Profile detail cards */
+
+.kgm .kgm-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    margin: 0;
+}
+
+.kgm .kgm-details > div {
+    min-width: 0;
+    padding: 17px 20px;
+
+    background: #faf9f5;
+    border: 1px solid #e9e5da;
+    border-radius: 12px;
+}
+
+.kgm .kgm-details dt {
+    margin-bottom: 7px;
+
+    color: #7d786a;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.kgm .kgm-details dd {
+    margin: 0;
+    color: #103f2d;
+
+    font-size: 15px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   FORMS AND BUTTONS
+======================================== */
+
+.kgm .kgm-form {
+    background: #faf8f0;
+    border: 1px solid #e8decb;
+    border-radius: 16px;
+}
+
+.kgm .kgm-form-title {
+    font-weight: 800;
+    color: #103f2d;
+}
+
+.kgm .kgm-form input,
+.kgm .kgm-form select,
+.kgm .kgm-form textarea {
+    background: #ffffff;
+    color: #103f2d;
+
+    border: 1px solid #dedbd0;
+    border-radius: 10px;
+}
+
+.kgm .kgm-form input:focus,
+.kgm .kgm-form select:focus,
+.kgm .kgm-form textarea:focus {
+    outline: none;
+    border-color: #b99a60;
+    box-shadow: 0 0 0 3px #c7a56820;
+}
+
+.kgm .kgm-button.primary {
+    background: #174b34;
+    color: #ffffff;
+    border-color: #174b34;
+    font-weight: 750;
+}
+
+.kgm .kgm-button.primary:hover {
+    background: #236044;
+}
+
+.kgm .kgm-badge.success {
+    color: #276442;
+    background: #e4efe2;
+}
+
+.kgm .kgm-badge.pending {
+    color: #8b6524;
+    background: #f5e8c7;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 1100px) {
+
+    .kgm .kgm-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .kgm .kgm-header {
+        padding-left: 25px;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .kgm .kgm-header {
+        min-height: 0;
+        padding: 24px 20px 180px;
+        border-radius: 19px;
+    }
+
+    .kgm .kgm-header::after {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+
+        width: auto;
+        height: 150px;
+
+        border-radius: 30px 12px 12px 30px;
+    }
+
+    .kgm .kgm-header h1 {
+        font-size: 32px;
+    }
+
+    .kgm .kgm-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .kgm .kgm-tabs > button {
+        min-height: 76px;
+        font-size: 12px;
+    }
+
+    .kgm .kgm-profile {
+        gap: 15px;
+        padding: 20px 16px;
+    }
+
+    .kgm .kgm-avatar {
+        width: 68px;
+        height: 68px;
+        font-size: 27px;
+    }
+
+    .kgm .kgm-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kgm .kgm-tabs > button {
+        transition: none;
+        transform: none;
+    }
+}
+
+/* KG PREMIUM END */
+
+
+/* KG FULL BANNER START */
+
+/* ==========================================
+   PAGE LAYOUT
+========================================== */
+
+.kg-page.kgm {
+    --kgm-gutter: clamp(20px, 3.5vw, 68px);
+
+    width: 100%;
+    max-width: none;
+    margin: 0;
+
+    padding-left: var(--kgm-gutter);
+    padding-right: var(--kgm-gutter);
+    padding-bottom: 32px;
+
+    background: linear-gradient(
+        120deg,
+        #faf8ef,
+        #f3eee2
+    );
+}
+
+@media (min-width: 701px) {
+    .kg-page.kgm {
+        padding-top: 0;
+    }
+}
+
+/* ==========================================
+   FULL WIDTH BANNER
+========================================== */
+
+.kgm .kgm-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 14px;
+
+    min-height: 325px;
+    width: auto;
+    max-width: none;
+
+    margin-top: 0;
+    margin-left: calc(-1 * var(--kgm-gutter));
+    margin-right: calc(-1 * var(--kgm-gutter));
+    margin-bottom: 32px;
+
+    padding: 32px calc(54% + 24px) 32px
+        clamp(26px, 5vw, 96px);
+
+    background: linear-gradient(
+        110deg,
+        #fcfaf0 0%,
+        #f7f0df 55%,
+        #f0e4c9 100%
+    );
+
+    border: none;
+    border-top: 2px solid #c5a35e;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Remove previous decorative curve */
+
+.kgm .kgm-header::before {
+    content: none;
+}
+
+/* ==========================================
+   RESTAURANT IMAGE
+========================================== */
+
+.kgm .kgm-header::after {
+    content: "";
+    position: absolute;
+
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+
+    width: 54%;
+    height: auto;
+
+    z-index: -1;
+
+    background-image:
+        url("/images/dashboard-hero.webp");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border: none;
+    border-left: 3px solid #d6bd86;
+    border-radius: 200px 0 0 200px;
+
+    box-shadow: none;
+    pointer-events: none;
+}
+
+/* ==========================================
+   BANNER CONTENT
+========================================== */
+
+.kgm .kgm-header > div {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+
+    width: 100%;
+    min-width: 0;
+}
+
+/* Restaurant name */
+
+.kgm .kgm-header > div::before {
+    content: "BÚN ĐẬU HÀ NỘI PHỐ";
+
+    order: 0;
+
+    color: #a18243;
+
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    line-height: 1.5;
+}
+
+/* Main heading */
+
+.kgm .kgm-header h1 {
+    order: 1;
+
+    margin: 0;
+
+    color: #103f2d;
+
+    font-size: clamp(29px, 3.1vw, 54px);
+    font-weight: 850;
+
+    line-height: 1.15;
+    letter-spacing: -1.8px;
+
+    text-shadow: none;
+}
+
+/* Employee and branch information */
+
+.kgm .kgm-header p {
+    order: 2;
+
+    display: inline-flex;
+    align-items: center;
+
+    width: fit-content;
+    max-width: 100%;
+
+    margin: 3px 0 0;
+    padding: 11px 18px;
+
+    background: #f2e5c5;
+    color: #8d703c;
+
+    border: 1px solid #e5d4ae;
+    border-radius: 30px;
+
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.kgm .kgm-header p::before {
+    content: "✦";
+    margin-right: 8px;
+    color: #aa8540;
+}
+
+/* Dashboard navigation */
+
+.kgm .kgm-header .kgm-back {
+    order: 3;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    margin: 0;
+    padding: 0;
+
+    color: #92713a;
+    background: transparent;
+    border: none;
+
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.kgm .kgm-header .kgm-back:hover {
+    color: #103f2d;
+}
+
+/* Refresh button */
+
+.kgm .kgm-header .kgm-button {
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 37px;
+    width: auto;
+
+    margin: 0;
+    padding: 8px 15px;
+
+    background: #ffffffb5;
+    color: #164330;
+
+    border: 1px solid #ddd5c3;
+    border-radius: 9px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    box-shadow: none;
+}
+
+.kgm .kgm-header .kgm-button:hover {
+    background: #103f2d;
+    color: #ffffff;
+    border-color: #103f2d;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 1100px) {
+
+    .kgm .kgm-header {
+        min-height: 295px;
+
+        padding-left: 30px;
+        padding-right: calc(49% + 20px);
+    }
+
+    .kgm .kgm-header::after {
+        width: 49%;
+        border-radius: 150px 0 0 150px;
+    }
+
+    .kgm .kgm-header h1 {
+        font-size: clamp(28px, 3.7vw, 39px);
+    }
+}
+
+@media (max-width: 700px) {
+
+    .kgm .kgm-header {
+        display: flex;
+        min-height: 0;
+
+        padding: 26px 24px 220px;
+
+        margin-bottom: 20px;
+    }
+
+    .kgm .kgm-header::after {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+
+        width: 100%;
+        height: 195px;
+
+        border: none;
+        border-radius: 65px 0 0 0;
+    }
+
+    .kgm .kgm-header h1 {
+        font-size: 34px;
+        letter-spacing: -1px;
+    }
+
+    .kgm .kgm-header > div::before {
+        font-size: 11px;
+        letter-spacing: 2px;
+    }
+}
+
+/* KG FULL BANNER END */
+
+/* Workspace body: header uses VanDePage.css directly. */
+.vd-page > .kgm.kgm-workspace-body {
+  min-height: 0;
+  max-width: 1700px;
+  margin: 0 auto;
+  padding: 27px clamp(20px, 3.5vw, 60px) 40px;
+  background: transparent;
+}
+.kgm-refresh-row { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+@media (max-width: 768px) {
+  .vd-page > .kgm.kgm-workspace-body { padding: 20px 13px 25px; }
+}

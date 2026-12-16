@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import api from "../services/api";
 import "./NhanVienVanHanh.css";
+import "./CaLamPage.css";
 
 type CaLam = {
   maCa: number;
@@ -15,6 +16,13 @@ type CaLam = {
   tienDauCa: number;
   tienCuoiCa?: number | null;
   tongDoanhThu: number;
+  doanhThuTienMat?: number;
+  doanhThuChuyenKhoan?: number;
+  doanhThuVnPay?: number;
+  soGiaoDichVnPayChoXuLy?: number;
+  tienMatDuKien?: number;
+  chenhLechTienMat?: number | null;
+  ghiChuChenhLech?: string | null;
   trangThai: string;
 };
 
@@ -73,6 +81,7 @@ export default function CaLamPage() {
 
   const [tienDauCa, setTienDauCa] = useState("");
   const [tienCuoiCa, setTienCuoiCa] = useState("");
+  const [ghiChuChenhLech, setGhiChuChenhLech] = useState("");
 
   const [dangTai, setDangTai] = useState(true);
   const [dangXuLy, setDangXuLy] = useState(false);
@@ -143,6 +152,10 @@ export default function CaLamPage() {
         throw new Error("Dữ liệu không hợp lệ");
       }
 
+      if (ca?.maCa !== caDangMo?.maCa) {
+        setGhiChuChenhLech("");
+        setTienCuoiCa("");
+      }
       setCaDangMo(ca);
 
       setLichSu(
@@ -238,6 +251,15 @@ export default function CaLamPage() {
       return;
     }
 
+    if (canGhiChu && !ghiChuChenhLech.trim()) {
+      setLoi("Vui lòng nhập lý do chênh lệch tiền mặt.");
+      document.getElementById("ghi-chu-chenh-lech")?.focus();
+      return;
+    }
+    if (tienMatDuKien === undefined || choXuLy > 0) {
+      setLoi("Vui lòng xử lý giao dịch chờ và làm mới dữ liệu trước khi đóng ca.");
+      return;
+    }
     setLoi("");
     setHienXacNhan(true);
   }
@@ -259,6 +281,12 @@ export default function CaLamPage() {
       return;
     }
 
+    if (tienMatDuKien === undefined || choXuLy > 0 || (canGhiChu && !ghiChuChenhLech.trim())) {
+      setHienXacNhan(false);
+      setLoi("Vui lòng kiểm tra lại dữ liệu và lý do chênh lệch.");
+      return;
+    }
+
     lock.current = true;
 
     try {
@@ -269,6 +297,7 @@ export default function CaLamPage() {
 
       await api.post("/CaLam/dong-ca", {
         tienCuoiCa: soTien,
+        ghiChuChenhLech: canGhiChu ? ghiChuChenhLech.trim() : null,
       });
 
       setThongBao(
@@ -276,6 +305,7 @@ export default function CaLamPage() {
       );
 
       setTienCuoiCa("");
+      setGhiChuChenhLech("");
 
       await taiDuLieu();
 
@@ -317,6 +347,12 @@ export default function CaLamPage() {
     0
   );
 
+  const tienMatDuKien = caDangMo?.tienMatDuKien;
+  const choXuLy = caDangMo?.soGiaoDichVnPayChoXuLy ?? 0;
+  const chenhLech = tienMatDuKien !== undefined && tienCuoiCa.trim()
+    ? Math.round((Number(tienCuoiCa) - tienMatDuKien) * 100) / 100 : undefined;
+  const canGhiChu = chenhLech !== undefined && chenhLech !== 0;
+
   const thoiGianCa = caDangMo
     ? thoiLuong(caDangMo.thoiGianMo, hienTai)
     : "00:00:00";
@@ -326,34 +362,15 @@ export default function CaLamPage() {
   // ==========================================
 
   return (
-    <div className="rrnv-page">
+    <div className="rrnv-page cl-page">
 
       
 
-      <section className="rrnv-hero">
-
-        <div className="rrnv-hero-image" />
-
-        <div className="rrnv-hero-content">
-
-          <small className="rrnv-eyebrow">
-            QUẢN LÝ VẬN HÀNH
-          </small>
-
-          <h1>Ca làm việc</h1>
-
-          <p>
-            Quản lý tiền đầu ca, theo dõi doanh thu
-            và hoàn tất công việc cuối ca.
-          </p>
-
-          <span className="rrnv-hero-tag">
-            ✦ Kiểm soát doanh thu — Minh bạch vận hành
-          </span>
-
-        </div>
-
-      </section>
+      <header className="cl-header">
+        <div><small>QUẢN LÝ VẬN HÀNH</small><h1>Ca làm việc</h1>
+          <p>{daTaiDuLieu && caDangMo ? `${caDangMo.tenChiNhanh} · ${caDangMo.hoTen} · Ca #${caDangMo.maCa}` : "Theo dõi doanh thu và đối soát cuối ca"}</p></div>
+        <button className="rrnv-secondary" disabled={dangTai || dangXuLy} onClick={() => void taiDuLieu()}>↻ Làm mới</button>
+      </header>
 
       <main className="rrnv-main">
 
@@ -385,49 +402,11 @@ export default function CaLamPage() {
               </span>
             </div>
 
-            <div className="rrnv-clock-icon">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <rect
-                  x="3" y="5"
-                  width="18" height="16"
-                  rx="3"
-                />
-                <path d="M7 3v4M17 3v4M3 10h18" />
-                <path d="m8 15 3 3 5-5" />
-              </svg>
+            <div className="cl-clock-grid">
+              <div><span>Thời lượng làm việc</span><div className="rrnv-clock">{daTaiDuLieu ? thoiGianCa : "--:--:--"}</div></div>
+              <div><span>Tổng doanh thu</span><strong className="rrnv-revenue">{daTaiDuLieu ? tien(caDangMo?.tongDoanhThu ?? 0) : "—"}</strong></div>
             </div>
-
-            <div className="rrnv-clock">
-              {daTaiDuLieu ? thoiGianCa : "--:--:--"}
-            </div>
-
-            <p className="rrnv-clock-date">
-              {caDangMo
-                ? `Mở lúc ${thoiGian(caDangMo.thoiGianMo)}`
-                : "Thời lượng ca làm việc"}
-            </p>
-
-            <div className="rrnv-clock-divider" />
-
-            <span className="rrnv-clock-caption">
-              Doanh thu ghi nhận của ca
-            </span>
-
-            <strong className="rrnv-revenue">
-              {daTaiDuLieu
-                ? tien(caDangMo?.tongDoanhThu || 0)
-                : "—"}
-            </strong>
-
-            <small className="rrnv-clock-hint">
-              Nhấn Làm mới để cập nhật doanh thu.
-            </small>
-
+            <p className="rrnv-clock-date">{caDangMo ? `Mở lúc ${thoiGian(caDangMo.thoiGianMo)}` : "Chưa có ca đang mở"}</p>
           </section>
 
           {/* THAO TÁC MỞ CA / ĐÓNG CA */}
@@ -442,18 +421,12 @@ export default function CaLamPage() {
 
                 <h2>
                   {caDangMo
-                    ? "Thông tin ca đang mở"
+                    ? "Tài chính trong ca"
                     : "Bắt đầu ca làm việc"}
                 </h2>
               </div>
 
-              <button
-                className="rrnv-secondary"
-                disabled={dangTai || dangXuLy}
-                onClick={() => void taiDuLieu()}
-              >
-                ↻ Làm mới
-              </button>
+
             </div>
 
             {dangTai ? (
@@ -473,51 +446,23 @@ export default function CaLamPage() {
 
               <>
 
-                <div className="rrnv-shift-status">
-                  <span className="rrnv-badge in">
-                    ● Đang mở
-                  </span>
-
-                  <strong>Ca #{caDangMo.maCa}</strong>
+                <div className="cl-finance-grid">
+                  {[
+                    { label: "Tiền đầu ca", value: caDangMo.tienDauCa, icon: "₫", tone: "gold" },
+                    { label: "Tiền mặt", value: caDangMo.doanhThuTienMat, icon: "▤", tone: "green" },
+                    { label: "Chuyển khoản", value: caDangMo.doanhThuChuyenKhoan, icon: "⇄", tone: "gold" },
+                    { label: "VNPAY", value: caDangMo.doanhThuVnPay, icon: "▦", tone: "blue" },
+                  ].map(item => <div className={`cl-finance ${item.tone}`} key={item.label}><span className="cl-finance-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span><strong>{tien(item.value)}</strong></div>)}
                 </div>
-
-                <div className="rrnv-details">
-
-                  <div>
-                    <span>Nhân viên</span>
-                    <strong>{caDangMo.hoTen}</strong>
-                  </div>
-
-                  <div>
-                    <span>Chi nhánh</span>
-                    <strong>{caDangMo.tenChiNhanh}</strong>
-                  </div>
-
-                  <div>
-                    <span>Thời gian mở ca</span>
-                    <strong>
-                      {thoiGian(caDangMo.thoiGianMo)}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <span>Tiền đầu ca</span>
-                    <strong>{tien(caDangMo.tienDauCa)}</strong>
-                  </div>
-
-                  <div>
-                    <span>Doanh thu hiện tại</span>
-                    <strong className="rrnv-text-green">
-                      {tien(caDangMo.tongDoanhThu)}
-                    </strong>
-                  </div>
-
-                </div>
+                <div className="cl-reconcile">
+                  <h3>Đối soát cuối ca</h3>
+                  <div className="cl-expected"><span>Tiền mặt dự kiến trong két</span><strong>{tien(tienMatDuKien)}</strong></div>
+                {choXuLy > 0 && <div className="rrnv-alert error">Còn {choXuLy} giao dịch VNPAY đang chờ hoặc cần đối soát. Hãy xử lý và làm mới trước khi đóng ca.</div>}
 
                 <div className="rrnv-money-field">
 
                   <label htmlFor="tien-cuoi-ca">
-                    Tiền cuối ca
+                    Tiền mặt thực tế cuối ca
                   </label>
 
                   <div className="rrnv-money-input">
@@ -540,20 +485,35 @@ export default function CaLamPage() {
 
                 </div>
 
-                <div className="rrnv-notice">
-                  Kiểm tra tiền thực tế, các đơn hàng và
-                  giao dịch thanh toán trước khi đóng ca.
-                </div>
-
+                <div className="cl-difference"><span>Chênh lệch tiền mặt</span><strong className={chenhLech === undefined ? "" : chenhLech === 0 ? "cl-balanced" : "cl-unbalanced"}>{tien(chenhLech)}</strong></div>
+                {canGhiChu && (
+                  <div className="cl-note-field">
+                    <label htmlFor="ghi-chu-chenh-lech">Lý do chênh lệch <span>*</span></label>
+                    <p>{(chenhLech ?? 0) < 0 ? "Thiếu" : "Thừa"} {tien(Math.abs(chenhLech ?? 0))}. Vui lòng ghi rõ lý do.</p>
+                    <textarea
+                      id="ghi-chu-chenh-lech"
+                      value={ghiChuChenhLech}
+                      onChange={e => setGhiChuChenhLech(e.target.value)}
+                      placeholder="Ví dụ: Trả nhầm tiền thừa cho khách..."
+                      maxLength={500}
+                      rows={3}
+                      required
+                      disabled={biKhoa}
+                    />
+                    <small>{ghiChuChenhLech.length}/500 ký tự</small>
+                  </div>
+                )}
+                <div className="rrnv-notice">VNPAY và chuyển khoản không tính vào két. Tiền dự kiến chưa bao gồm các khoản thu chi khác.</div>
                 <button
                   className="rrnv-primary gold"
-                  disabled={biKhoa}
+                  disabled={biKhoa || choXuLy > 0 || tienMatDuKien === undefined || (canGhiChu && !ghiChuChenhLech.trim())}
                   onClick={moXacNhanDongCa}
                 >
                   {dangXuLy
                     ? "Đang xử lý..."
                     : "✓ Xác nhận đóng ca"}
                 </button>
+                </div>
 
               </>
 
@@ -754,6 +714,9 @@ export default function CaLamPage() {
                     <th>Tiền đầu ca</th>
                     <th>Tiền cuối ca</th>
                     <th>Doanh thu</th>
+                    <th>Tiền mặt</th><th>Chuyển khoản</th><th>VNPAY</th>
+                    <th>Chênh lệch</th>
+                    <th>Ghi chú chênh lệch</th>
                     <th>Trạng thái</th>
                   </tr>
                 </thead>
@@ -779,6 +742,13 @@ export default function CaLamPage() {
                       <td className="rrnv-money">
                         {tien(ca.tongDoanhThu)}
                       </td>
+                      <td>{tien(ca.doanhThuTienMat)}</td>
+                      <td>{tien(ca.doanhThuChuyenKhoan)}</td>
+                      <td>{tien(ca.doanhThuVnPay)}</td>
+                      <td className={ca.chenhLechTienMat == null ? "" : ca.chenhLechTienMat === 0 ? "cl-balanced" : "cl-unbalanced"}>
+                        {tien(ca.chenhLechTienMat)}
+                      </td>
+                      <td className="cl-history-note">{ca.ghiChuChenhLech || "—"}</td>
 
                       <td>
                         <span className={
@@ -869,10 +839,21 @@ export default function CaLamPage() {
 
             </div>
 
+            <div className="rrnv-details">
+              <div><span>Tiền mặt dự kiến</span><strong>{tien(tienMatDuKien)}</strong></div>
+              <div><span>Chênh lệch</span><strong>{tien(chenhLech)}</strong></div>
+            </div>
             <div className="rrnv-modal-total">
-              <span>Tiền cuối ca đã nhập</span>
+              <span>Tiền mặt cuối ca đã nhập</span>
               <strong>{tien(Number(tienCuoiCa))}</strong>
             </div>
+
+            {canGhiChu && (
+              <div className="cl-note-preview">
+                <strong>Lý do chênh lệch</strong>
+                <p>{ghiChuChenhLech.trim()}</p>
+              </div>
+            )}
 
             <div className="rrnv-modal-actions">
 
@@ -886,7 +867,7 @@ export default function CaLamPage() {
 
               <button
                 className="rrnv-primary gold"
-                disabled={biKhoa}
+                disabled={biKhoa || choXuLy > 0 || (canGhiChu && !ghiChuChenhLech.trim())}
                 onClick={() => void handleDongCa()}
               >
                 Xác nhận đóng ca

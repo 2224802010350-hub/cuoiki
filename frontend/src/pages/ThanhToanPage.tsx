@@ -53,7 +53,8 @@ type Ban = {
 
 type PhuongThuc =
   | "TienMat"
-  | "ChuyenKhoan";
+  | "ChuyenKhoan"
+  | "VnPay";
 
 // =============================================
 // HÀM ĐỊNH DẠNG
@@ -366,6 +367,11 @@ export default function ThanhToanPage() {
     useRef<HTMLElement | null>(null);
 
   const paymentLock = useRef(false);
+  const [vnRef, setVnRef] = useState(() =>
+    new URLSearchParams(window.location.search).get("txnRef") ||
+    sessionStorage.getItem("rrp-vnpay-ref") || ""
+  );
+  const [vnStatus, setVnStatus] = useState("");
 
   const [danhSachDon, setDanhSachDon] =
     useState<DonHang[]>([]);
@@ -528,6 +534,40 @@ export default function ThanhToanPage() {
     void taiDanhSachDon();
   }, []);
 
+  useEffect(() => {
+    if (!vnRef) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const { data } = await api.get(`/VnPay/trang-thai/${encodeURIComponent(vnRef)}`);
+        if (stopped) return;
+        setVnStatus(data.trangThai);
+        if (data.trangThai === "ThanhCong" && data.maHoaDon) {
+          setThongBao(`Thanh toán VNPAY thành công — ${tien(data.soTien)}`);
+          setDonDaChon(null);
+          await taiDanhSachDon();
+        } else if (!["ThatBai", "DaHuy", "HetHan"].includes(data.trangThai)) {
+          timer = setTimeout(poll, 4000);
+          return;
+        }
+        sessionStorage.removeItem("rrp-vnpay-ref");
+        setVnRef("");
+        const url = new URL(window.location.href);
+        url.searchParams.delete("txnRef");
+        url.searchParams.delete("vnpay");
+        window.history.replaceState(window.history.state, "", url.toString());
+      } catch {
+        if (!stopped) {
+          setVnStatus("ChuaXacMinh");
+          timer = setTimeout(poll, 8000);
+        }
+      }
+    };
+    void poll();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [vnRef]);
+
   // ===========================================
   // CHỌN ĐƠN HÀNG
   // ===========================================
@@ -645,7 +685,7 @@ export default function ThanhToanPage() {
     !dangThanhToan &&
     !canLamMoi &&
     (
-      phuongThuc === "ChuyenKhoan" ||
+      phuongThuc !== "TienMat" ||
       tienMatHopLe
     );
 
@@ -731,6 +771,16 @@ export default function ThanhToanPage() {
       setLoi("");
       setThongBao("");
 
+      if (phuongThuc === "VnPay") {
+        const { data } = await api.post("/VnPay/tao-thanh-toan", {
+          maDonHang: don.maDonHang,
+        });
+        sessionStorage.setItem("rrp-vnpay-ref", data.maThamChieu);
+        setVnRef(data.maThamChieu);
+        window.location.assign(data.paymentUrl);
+        return;
+      }
+
       // GIỮ NGUYÊN API THANH TOÁN
 
       const response = await api.post(
@@ -779,6 +829,11 @@ export default function ThanhToanPage() {
       // Nếu có lỗi, cần làm mới dữ liệu
       // trước khi thử thanh toán lại.
 
+      if (phuongThuc === "VnPay" && axios.isAxiosError(error) && error.response?.data?.maThamChieu) {
+        const ref = String(error.response.data.maThamChieu);
+        sessionStorage.setItem("rrp-vnpay-ref", ref);
+        setVnRef(ref);
+      }
       setCanLamMoi(true);
 
       xuLyLoi(
@@ -831,6 +886,10 @@ export default function ThanhToanPage() {
 
   return (
     <div className="rrp-page">
+      {(vnRef || vnStatus) && <div className="rrp-vnpay-status" role="status">
+        <strong>VNPAY</strong> — {vnStatus === "ThanhCong" ? "Đã thanh toán" : vnStatus === "ThatBai" ? "Thanh toán thất bại" : vnStatus === "CanDoiSoat" ? "Cần đối soát, không thanh toán lại" : vnStatus === "ChuaXacMinh" ? "Chưa xác minh được, đang thử lại" : vnRef ? "Đang chờ xác nhận từ máy chủ" : vnStatus}
+      </div>}
+
 
       {/* =====================================
           HEADER
@@ -1584,6 +1643,14 @@ export default function ThanhToanPage() {
 
                     </button>
 
+                    <button type="button" disabled={dangThanhToan}
+                      className={phuongThuc === "VnPay" ? "active" : ""}
+                      aria-pressed={phuongThuc === "VnPay"}
+                      onClick={() => setPhuongThuc("VnPay")}>
+                      <Icon name="bank" />
+                      <span>VNPAY</span>
+                      {phuongThuc === "VnPay" && <i><Icon name="check" /></i>}
+                    </button>
                   </div>
 
                 </div>
@@ -1708,6 +1775,13 @@ export default function ThanhToanPage() {
 
                   </div>
 
+                ) : phuongThuc === "VnPay" ? (
+                  <div className="rrp-transfer-panel rrp-vnpay-panel">
+                    <Icon name="shield" />
+                    <div><strong>Thanh toán trực tuyến VNPAY</strong>
+                      <p>Chuyển đến cổng VNPAY để thanh toán {tien(tongThanhToan)}. Hóa đơn chỉ được tạo khi máy chủ xác nhận.</p>
+                    </div>
+                  </div>
                 ) : (
 
                   <div className="rrp-transfer-panel">
@@ -1773,7 +1847,7 @@ export default function ThanhToanPage() {
 
                       <Icon name="checkCircle" />
 
-                      Xác nhận thanh toán
+                      {phuongThuc === "VnPay" ? "Thanh toán qua VNPAY" : "Xác nhận thanh toán"}
 
                       <Icon name="arrow" />
 
@@ -1864,8 +1938,7 @@ export default function ThanhToanPage() {
 
             <p>
 
-              Bạn đã nhận đủ tiền
-              của khách hàng chưa?
+              {phuongThuc === "VnPay" ? "Chuyển sang cổng VNPAY để thanh toán?" : "Bạn đã nhận đủ tiền của khách hàng chưa?"}
 
             </p>
 
@@ -1899,7 +1972,7 @@ export default function ThanhToanPage() {
 
                   {phuongThuc === "TienMat"
                     ? "Tiền mặt"
-                    : "Chuyển khoản"}
+                    : phuongThuc === "VnPay" ? "VNPAY" : "Chuyển khoản"}
 
                 </strong>
 

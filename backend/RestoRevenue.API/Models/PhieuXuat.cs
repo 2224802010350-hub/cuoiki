@@ -10,7 +10,11 @@ namespace RestoRevenue.API.Models
 
         public int MaChiNhanh { get; set; }
 
-        public int MaNhanVien { get; set; }
+        public int? MaNhanVien { get; set; }
+        public int? MaTaiKhoanNguoiTao { get; set; }
+
+[ForeignKey(nameof(MaTaiKhoanNguoiTao))]
+public TaiKhoan? TaiKhoanNguoiTao { get; set; }
 
         public DateTime NgayXuat { get; set; } = DateTime.Now;
 

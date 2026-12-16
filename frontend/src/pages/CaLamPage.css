@@ -1,0 +1,58 @@
+/* Scoped to CaLamPage; shared employee styles remain unchanged. */
+.cl-page { --cl-green:#103f2d; --cl-gold:#98732d; --cl-line:#e1e7db; background:#f7f5ef; min-width:0; }
+.cl-page .cl-header { max-width:1280px; margin:0 auto; padding:24px 24px 12px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.cl-page .cl-header small { color:var(--cl-gold); font-size:11px; font-weight:800; letter-spacing:1.6px; }
+.cl-page .cl-header h1 { margin:5px 0; font-size:clamp(25px,3vw,34px); color:var(--cl-green); line-height:1.2; }
+.cl-page .cl-header p { margin:0; color:#68786f; font-size:13px; overflow-wrap:anywhere; }
+.cl-page .rrnv-main { width:100%; max-width:1280px; margin:0 auto; padding:12px 24px 24px; box-sizing:border-box; }
+.cl-page .rrnv-overview { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.cl-page .rrnv-clock-card { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; text-align:left; min-height:0; height:auto; padding:22px 26px; border-radius:18px; background:linear-gradient(120deg,#103f2d,#246849); gap:12px; }
+.cl-page .rrnv-clock-top { display:flex; justify-content:space-between; align-items:center; width:100%; margin:0; }
+.cl-page .cl-clock-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.cl-page .cl-clock-grid > div { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+.cl-page .cl-clock-grid > div + div { border-left:1px solid #ffffff30; padding-left:24px; }
+.cl-page .cl-clock-grid span { color:#d3e6d8; font-size:13px; }
+.cl-page .rrnv-clock, .cl-page .rrnv-revenue { font-size:clamp(24px,3.2vw,40px); line-height:1.2; margin:0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.cl-page .rrnv-clock-date { margin:0; font-size:12px; color:#d3e6d8; }
+.cl-page .rrnv-action-card { min-height:0; height:auto; padding:20px; border-radius:18px; border:1px solid var(--cl-line); background:white; }
+.cl-page .rrnv-action-card .rrnv-section-top { margin-bottom:14px; }
+.cl-page .cl-finance-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+.cl-page .cl-finance { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:center; gap:8px; padding:14px; border:1px solid var(--cl-line); border-radius:12px; background:#fafbf8; color:var(--cl-green); min-width:0; }
+.cl-page .cl-finance.gold { color:#876522; }
+.cl-page .cl-finance.blue { color:#286ca6; }
+.cl-page .cl-finance-icon { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:#e5efe5; font-size:19px; font-weight:700; }
+.cl-page .gold .cl-finance-icon { background:#f6edd7; }
+.cl-page .blue .cl-finance-icon { background:#e6eff8; }
+.cl-page .cl-finance > span:nth-child(2) { font-size:12px; color:#68786f; }
+.cl-page .cl-finance strong { grid-column:1/-1; font-size:clamp(16px,1.7vw,23px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.cl-page .cl-reconcile { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px 20px; align-items:center; border-top:1px solid var(--cl-line); padding-top:16px; }
+.cl-page .cl-reconcile h3 { grid-column:1/-1; margin:0; color:var(--cl-green); font-size:18px; }
+.cl-page .cl-expected,.cl-page .cl-difference { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:13px; color:#68786f; }
+.cl-page .cl-expected { padding:12px; background:#f1f5ed; border-radius:10px; }
+.cl-page .cl-expected strong,.cl-page .cl-difference strong { color:var(--cl-green); font-size:17px; }
+.cl-page .cl-difference .cl-unbalanced { color:#b42318; }
+.cl-page .cl-difference .cl-balanced { color:#187346; }
+.cl-page .cl-reconcile .rrnv-money-field { margin:0; }
+.cl-page .cl-reconcile .rrnv-notice { margin:0; font-size:12px; }
+.cl-page .cl-reconcile .rrnv-alert { grid-column:1/-1; margin:0; }
+.cl-page .cl-reconcile .rrnv-primary { grid-column:1/-1; width:100%; margin:0; min-height:44px; }
+.cl-page .rrnv-stats { margin-top:16px; }
+.cl-page .rrnv-panel { margin-top:16px; min-width:0; }
+.cl-page .rrnv-table-wrap { overflow-x:auto; }
+.cl-page .rrnv-modal { max-height:90vh; overflow-y:auto; }
+@media(max-width:900px){ .cl-page .cl-finance-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px){ .cl-page .cl-header { padding:16px 12px 8px; } .cl-page .rrnv-main { padding:8px 12px 16px; } .cl-page .rrnv-clock-card,.cl-page .rrnv-action-card { padding:16px; } .cl-page .cl-clock-grid { gap:12px; } .cl-page .cl-clock-grid > div + div { padding-left:12px; } .cl-page .rrnv-clock,.cl-page .rrnv-revenue { font-size:clamp(19px,5vw,28px); } .cl-page .cl-reconcile { grid-template-columns:1fr; } .cl-page .cl-finance { padding:10px; } }
+
+/* Ghi chú đối soát cuối ca */
+.cl-page .cl-note-field { grid-column:1/-1; display:flex; flex-direction:column; gap:8px; padding:14px 16px; background:#fff8ed; border:1px solid #f1d5a4; border-radius:12px; min-width:0; }
+.cl-page .cl-note-field label { color:#714d18; font-size:14px; font-weight:700; }
+.cl-page .cl-note-field label span { color:#b42318; }
+.cl-page .cl-note-field p { margin:0; color:#94611d; font-size:13px; }
+.cl-page .cl-note-field textarea { width:100%; box-sizing:border-box; min-height:90px; padding:12px; border:1px solid #d5c4a8; border-radius:9px; background:#fff; color:#193e2d; font:inherit; resize:vertical; }
+.cl-page .cl-note-field textarea:focus { outline:2px solid #98732d; outline-offset:2px; }
+.cl-page .cl-note-field small { text-align:right; color:#806a48; font-size:12px; }
+.cl-page .cl-history-note { min-width:160px; max-width:300px; white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; }
+.cl-page .cl-unbalanced { color:#b42318; font-weight:600; }
+.cl-page .cl-balanced { color:#187346; font-weight:600; }
+.cl-page .cl-note-preview { margin:12px 0; padding:12px; background:#fff8ed; border:1px solid #f1d5a4; border-radius:10px; text-align:left; color:#714d18; }
+.cl-page .cl-note-preview p { margin:6px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }

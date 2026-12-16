@@ -1,71 +1,100 @@
-/* =========================================
+/* ==============================================
    RESTOREVENUE AI
    NOTIFICATION CENTER
-========================================= */
+============================================== */
+
+.nt-root,
+.nt-panel,
+.nt-toast {
+  --nt-green: #193d30;
+  --nt-green-light: #244d3c;
+  --nt-gold: #d6b879;
+  --nt-bg: #fffefa;
+  --nt-text: #284637;
+  --nt-muted: #88978a;
+  --nt-border: #e2e8de;
+
+  font-family: inherit;
+}
 
 .nt-root {
   position: relative;
 
   flex-shrink: 0;
-
-  font-family:
-    "Segoe UI",
-    Arial,
-    sans-serif;
-
-  color: #103f2d;
 }
 
 .nt-root,
-.nt-root * {
+.nt-root *,
+.nt-panel,
+.nt-panel *,
+.nt-toast,
+.nt-toast * {
   box-sizing: border-box;
 }
 
-.nt-root button {
+.nt-root button,
+.nt-panel button,
+.nt-toast button {
   font-family: inherit;
+
   cursor: pointer;
 }
 
-.nt-root button:disabled {
+.nt-panel button:disabled,
+.nt-toast button:disabled {
+  opacity: 0.5;
+
   cursor: not-allowed;
-  opacity: .5;
 }
 
-/* =========================================
-   NOTIFICATION BELL
-========================================= */
+.nt-panel button:focus-visible,
+.nt-toast button:focus-visible {
+  outline: 2px solid #c6a66a;
+
+  outline-offset: 2px;
+}
+
+.nt-sidebar-root {
+  width: 100%;
+}
+
+/* ==============================================
+   CHUÔNG THÔNG BÁO
+============================================== */
 
 .nt-bell {
   position: relative;
 
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  width: 44px;
+  height: 44px;
 
-  width: 46px;
-  height: 46px;
+  display: grid;
+  place-items: center;
 
-  background: #ffffff0c;
-  color: #edc675;
+  padding: 0;
 
-  border: 1px solid #ffffff25;
+  color: #e1c68d;
+
+  background: rgba(255, 255, 255, 0.07);
+
+  border: 1px solid rgba(255, 255, 255, 0.16);
 
   border-radius: 12px;
 
   transition:
-    background .2s,
-    border-color .2s,
-    transform .2s;
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .nt-bell:hover,
 .nt-bell.active {
-  background: #ffffff20;
-  border-color: #d8ad58;
+  background: rgba(255, 255, 255, 0.15);
+
+  border-color: #d6b879;
 }
 
 .nt-bell:hover svg {
-  animation: nt-ring .5s ease;
+  animation: nt-ring 0.45s ease;
 }
 
 @keyframes nt-ring {
@@ -74,168 +103,205 @@
   }
 
   25% {
-    transform: rotate(-14deg);
+    transform: rotate(-13deg);
   }
 
   75% {
-    transform: rotate(14deg);
+    transform: rotate(13deg);
   }
 }
 
 .nt-badge {
   position: absolute;
 
-  top: -6px;
-  right: -6px;
+  top: -5px;
+  right: -5px;
 
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  min-width: 21px;
-  height: 21px;
+  min-width: 20px;
+  height: 20px;
 
   padding: 0 5px;
 
-  color: white;
-  background: #c4493c;
+  display: grid;
+  place-items: center;
 
-  border: 2px solid #103f2d;
-  border-radius: 30px;
+  border: 2px solid #193d30;
+
+  border-radius: 8px;
+
+  color: #ffffff;
+
+  background: #bf5848;
 
   font-size: 10px;
-  font-weight: 750;
+
+  font-weight: 800;
 }
 
-/* =========================================
-   DROPDOWN PANEL
-========================================= */
+/* ==============================================
+   CỬA SỔ THÔNG BÁO
+============================================== */
 
 .nt-panel {
-  position: absolute;
+  position: fixed;
 
-  z-index: 2000;
+  top: 16px;
+  right: 16px;
 
-  top: calc(100% + 17px);
-  right: -12px;
+  left: auto;
+  bottom: auto;
 
-  display: flex;
-  flex-direction: column;
+  width: 440px;
 
-  width: 465px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 32px);
 
-  background: white;
+  max-height: calc(100dvh - 32px);
 
-  border: 1px solid #dce5d8;
-  border-radius: 17px;
+  margin: 0;
+
+  padding: 0;
+
+  border: 1px solid var(--nt-border);
+
+  border-radius: 19px;
+
+  background: var(--nt-bg);
+
+  color: var(--nt-text);
+
+  overflow: hidden;
 
   box-shadow:
-    0 18px 60px #102e2529,
-    0 4px 12px #102e250d;
-
-  animation: nt-dropdown .2s ease-out;
+    0 18px 60px rgba(19, 49, 35, 0.25),
+    0 4px 15px rgba(19, 49, 35, 0.08);
 }
 
-@keyframes nt-dropdown {
+.nt-panel:not([open]) {
+  display: none;
+}
+
+.nt-panel[open] {
+  display: block;
+
+  animation: nt-panel-in 0.2s ease-out;
+}
+
+.nt-panel::backdrop {
+  background: rgba(14, 37, 25, 0.4);
+
+  backdrop-filter: blur(3px);
+}
+
+@keyframes nt-panel-in {
   from {
     opacity: 0;
-    transform: translateY(-7px);
+
+    transform: translateX(12px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
+
+    transform: translateX(0);
   }
 }
 
-.nt-panel::before {
-  position: absolute;
+.nt-panel-inner {
+  display: flex;
+  flex-direction: column;
 
-  content: "";
+  max-height: calc(100dvh - 34px);
 
-  top: -7px;
-  right: 28px;
-
-  width: 13px;
-  height: 13px;
-
-  background: white;
-
-  border-top: 1px solid #dce5d8;
-  border-left: 1px solid #dce5d8;
-
-  transform: rotate(45deg);
+  overflow: hidden;
 }
 
-/* =========================================
+/* ==============================================
    HEADER
-========================================= */
+============================================== */
 
 .nt-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
 
   gap: 15px;
 
-  padding: 23px 22px 12px;
-}
+  padding: 23px 22px;
 
-.nt-header small {
-  color: #a3803c;
+  color: #ffffff;
 
-  font-size: 9px;
-  font-weight: 800;
-
-  letter-spacing: 1.8px;
+  background: linear-gradient(
+    125deg,
+    #193d30,
+    #244d3c
+  );
 }
 
 .nt-header h2 {
-  margin: 7px 0 5px;
+  margin: 0;
 
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -.6px;
+  color: #f8faf5;
 
-  color: #103f2d;
+  font-size: 24px;
+
+  font-weight: 750;
+
+  letter-spacing: -0.65px;
 }
 
 .nt-header p {
-  margin: 0;
+  margin: 7px 0 0;
 
-  color: #7d897f;
+  color: #dfc38c;
 
-  font-size: 11px;
+  font-size: 12px;
+
+  font-weight: 600;
 }
 
 .nt-icon-btn {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  width: 33px;
+  height: 33px;
 
   flex-shrink: 0;
 
-  width: 30px;
-  height: 30px;
+  display: grid;
+  place-items: center;
 
   padding: 0;
 
-  color: #77877a;
+  border: 0;
+
+  border-radius: 9px;
+
   background: transparent;
 
-  border: none;
-  border-radius: 8px;
+  color: #839587;
+
+  cursor: pointer;
+}
+
+.nt-header .nt-icon-btn {
+  background: rgba(255, 255, 255, 0.07);
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  color: #e8eee9;
+}
+
+.nt-header .nt-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.17);
 }
 
 .nt-icon-btn:hover {
-  background: #edf2ea;
-  color: #155738;
+  background: #edf3ea;
+
+  color: #193d30;
 }
 
-/* =========================================
-   CONNECTION STATUS
-========================================= */
+/* ==============================================
+   TRẠNG THÁI SIGNALR
+============================================== */
 
 .nt-connection {
   display: flex;
@@ -243,59 +309,64 @@
 
   gap: 7px;
 
-  padding: 0 22px 16px;
+  padding: 12px 20px;
 
-  color: #879287;
+  color: #758675;
 
-  font-size: 10px;
+  background: #f6f8f2;
+
+  border-bottom: 1px solid #e7ece2;
+
+  font-size: 11px;
 }
 
 .nt-connection > span {
-  display: inline-block;
+  width: 8px;
+  height: 8px;
 
-  width: 7px;
-  height: 7px;
+  flex-shrink: 0;
 
   border-radius: 50%;
 }
 
 .nt-connection .online {
-  background: #3ba66a;
+  background: #4e9962;
 
-  box-shadow:
-    0 0 0 3px #3ba66a16;
+  box-shadow: 0 0 0 3px #4e996219;
 }
 
 .nt-connection .offline {
-  background: #d0a14d;
+  background: #c6a060;
+
+  box-shadow: 0 0 0 3px #c6a06019;
 }
 
-/* =========================================
+/* ==============================================
    TOOLBAR
-========================================= */
+============================================== */
 
 .nt-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
 
   gap: 8px;
 
-  padding: 12px 18px;
+  padding: 13px 15px;
 
-  border-top: 1px solid #edf0eb;
-  border-bottom: 1px solid #edf0eb;
+  border-bottom: 1px solid var(--nt-border);
 }
 
 .nt-tabs {
   display: flex;
   align-items: center;
 
-  gap: 5px;
-
-  background: #f0f3ed;
+  gap: 4px;
 
   padding: 4px;
+
+  background: #f0f3eb;
 
   border-radius: 9px;
 }
@@ -306,44 +377,47 @@
 
   gap: 6px;
 
-  padding: 8px 11px;
+  min-height: 32px;
 
-  color: #66776a;
+  padding: 7px 10px;
+
+  color: #7b8d79;
+
   background: transparent;
 
-  border: none;
-  border-radius: 6px;
+  border: 0;
+
+  border-radius: 7px;
 
   font-size: 11px;
-  font-weight: 700;
 
-  white-space: nowrap;
+  font-weight: 700;
 }
 
 .nt-tabs button.active {
-  background: #155738;
-  color: white;
+  background: #193d30;
 
-  box-shadow:
-    0 2px 7px #15573818;
+  color: #f8faf4;
 }
 
 .nt-tabs button > span {
-  min-width: 17px;
-
   padding: 2px 5px;
+
+  background: #dee7d8;
+
+  color: #4b7350;
 
   border-radius: 5px;
 
-  background: #dce7d9;
-  color: #155738;
+  font-size: 10px;
 
-  font-size: 9px;
+  font-weight: 750;
 }
 
 .nt-tabs button.active > span {
-  color: white;
-  background: #ffffff25;
+  background: #d6b879;
+
+  color: #193d30;
 }
 
 .nt-read-all {
@@ -352,133 +426,152 @@
 
   gap: 5px;
 
-  background: transparent;
-  color: #23744e;
+  padding: 9px;
 
-  border: none;
+  color: #466b49;
+
+  background: transparent;
+
+  border: 0;
+
+  border-radius: 7px;
 
   font-size: 11px;
-  font-weight: 700;
 
-  white-space: nowrap;
+  font-weight: 700;
 }
 
-/* =========================================
-   NOTIFICATION LIST
-========================================= */
+.nt-read-all:hover {
+  background: #edf3e8;
+}
+
+/* ==============================================
+   DANH SÁCH THÔNG BÁO
+============================================== */
 
 .nt-list {
+  flex: 1;
+
+  min-height: 100px;
+
   overflow-y: auto;
 
-  max-height:
-    min(510px, calc(100dvh - 290px));
-
-  min-height: 130px;
-
-  padding: 12px;
+  padding: 11px 12px;
 
   scrollbar-width: thin;
 
-  scrollbar-color:
-    #c9d6c7
-    transparent;
+  scrollbar-color: #d8e2d2 transparent;
 }
 
 .nt-item {
   display: flex;
   align-items: flex-start;
 
-  gap: 12px;
-
   width: 100%;
 
-  padding: 15px 12px;
-  margin-bottom: 5px;
+  min-width: 0;
+
+  gap: 12px;
+
+  margin-bottom: 8px;
+
+  padding: 14px 12px;
+
+  border: 1px solid #e9ede5;
+
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  color: #304b38;
 
   text-align: left;
 
-  background: white;
-
-  border: 1px solid transparent;
-  border-radius: 11px;
-
   transition:
-    background .2s,
-    border-color .2s;
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .nt-item.unread {
-  background: #f3f7f0;
+  background: #edf4e9;
 
-  border-color: #e7eee2;
-}
-
-.nt-item.read {
-  border-bottom-color: #eef1ec;
+  border-color: #d9e5d2;
 }
 
 .nt-item.urgent.unread {
-  background: #fff5f1;
+  background: #fff8f3;
 
-  border-color: #f5dcd5;
+  border-color: #efddd2;
 }
 
 .nt-item:hover {
-  background: #edf3e9;
+  border-color: #aebfa6;
 
-  border-color: #d6e3d1;
+  background: #f2f6ee;
 }
 
 .nt-item-icon {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  width: 39px;
+  height: 39px;
 
-  width: 43px;
-  height: 43px;
+  display: grid;
+  place-items: center;
 
   flex-shrink: 0;
 
-  border-radius: 12px;
+  border-radius: 11px;
 }
 
 .nt-item-icon.green {
-  background: #e0eddd;
-  color: #23744e;
+  background: #e7efe2;
+
+  color: #4b7d4c;
 }
 
 .nt-item-icon.orange {
-  background: #f8ebcb;
-  color: #a17a2f;
+  background: #f8edd3;
+
+  color: #ac8239;
 }
 
 .nt-item-icon.blue {
-  background: #e4eef5;
-  color: #497a98;
+  background: #e8edf3;
+
+  color: #5a7892;
 }
 
 .nt-item-icon.red {
-  background: #fae1db;
-  color: #b44739;
+  background: #fce6e0;
+
+  color: #bd5949;
 }
 
 .nt-content {
+  display: flex;
+  flex-direction: column;
+
+  gap: 7px;
+
   flex: 1;
+
   min-width: 0;
+
+  overflow-wrap: anywhere;
 }
 
 .nt-item-title {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
 
-  gap: 8px;
+  gap: 9px;
 }
 
 .nt-item-title strong {
-  color: #103f2d;
+  color: #294a35;
 
   font-size: 13px;
+
   font-weight: 750;
 
   line-height: 1.5;
@@ -490,133 +583,136 @@
 
   flex-shrink: 0;
 
+  margin-top: 5px;
+
   border-radius: 50%;
 
-  background: #379667;
+  background: #5a9460;
 }
 
-.nt-content p {
-  color: #647269;
+.nt-message {
+  color: #627664;
 
   font-size: 12px;
-  line-height: 1.65;
 
-  margin: 5px 0 9px;
+  line-height: 1.7;
 
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-
-  overflow: hidden;
-
-  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .nt-meta {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
 
-  gap: 5px;
+  gap: 5px 10px;
 
-  color: #8a978a;
+  color: #909d8c;
 
   font-size: 10px;
-}
 
-.nt-meta span:first-child {
-  color: #63816b;
-  font-weight: 650;
-}
-
-.nt-item-arrow {
-  align-self: center;
-
-  color: #8da28e;
+  line-height: 1.6;
 }
 
 .nt-urgent-label {
-  display: inline-flex;
-
-  margin-top: 9px;
+  align-self: flex-start;
 
   padding: 4px 7px;
 
-  color: #b44739;
-  background: #fbe3dd;
+  border-radius: 6px;
 
-  border-radius: 4px;
+  background: #f9e5dd;
+
+  color: #b45241;
 
   font-size: 10px;
-  font-weight: 700;
+
+  font-weight: 750;
 }
 
-/* =========================================
-   EMPTY AND LOADING
-========================================= */
+.nt-action-label {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  align-self: flex-start;
+
+  margin-top: 3px;
+
+  color: #396d43;
+
+  font-size: 11px;
+
+  font-weight: 750;
+}
+
+/* ==============================================
+   TRẠNG THÁI TRỐNG
+============================================== */
 
 .nt-empty {
   display: flex;
   flex-direction: column;
+
   align-items: center;
 
-  padding: 35px 18px;
+  gap: 13px;
+
+  padding: 40px 20px;
+
+  color: #81937e;
+
+  font-size: 12px;
 
   text-align: center;
 }
 
 .nt-empty-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 64px;
+  height: 64px;
 
-  width: 74px;
-  height: 74px;
+  display: grid;
+  place-items: center;
 
-  margin-bottom: 18px;
+  background: #ebf1e6;
 
-  background: #eef4e9;
-  color: #6a9a73;
+  color: #7ca179;
 
-  border-radius: 50%;
+  border-radius: 20px;
 }
 
 .nt-empty strong {
-  color: #41624b;
+  color: #627f5d;
 
-  font-size: 14px;
-}
-
-.nt-empty p {
-  color: #879287;
-
-  font-size: 12px;
-  line-height: 1.7;
+  font-size: 13px;
 }
 
 .nt-loading {
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
 
   gap: 8px;
 
-  padding: 20px;
+  padding: 16px;
 
-  color: #748176;
+  color: #7c9079;
 
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .nt-loading > span {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 
-  border: 2px solid #dae5d6;
-  border-top-color: #155738;
+  border: 2px solid #dce6d6;
+
+  border-top-color: #4f8056;
 
   border-radius: 50%;
 
-  animation: nt-spin .8s linear infinite;
+  animation: nt-spin 0.75s linear infinite;
 }
 
 @keyframes nt-spin {
@@ -626,193 +722,247 @@
 }
 
 .nt-error {
-  padding: 12px;
+  padding: 12px 14px;
+
   margin-bottom: 10px;
 
-  color: #b44739;
-  background: #fdf0ed;
+  background: #fff1eb;
 
-  border-radius: 8px;
+  color: #ac5243;
+
+  border: 1px solid #f0dbd2;
+
+  border-radius: 9px;
 
   font-size: 12px;
 }
 
 .nt-error p {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 
 .nt-error button {
-  color: #b44739;
-  background: none;
+  padding: 5px 0;
 
-  border: none;
+  background: transparent;
 
-  font-weight: bold;
-}
+  border: 0;
 
-.nt-more {
-  width: 100%;
-
-  padding: 12px;
-
-  background: white;
-  color: #23744e;
-
-  border: 1px solid #e0e8dc;
-  border-radius: 7px;
+  color: #a74839;
 
   font-size: 11px;
+
+  font-weight: 750;
+}
+
+/* ==============================================
+   PHÂN TRANG
+============================================== */
+
+.nt-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  padding: 10px 17px;
+
+  border-top: 1px solid #e8ece4;
+
+  color: #81917d;
+
+  font-size: 11px;
+}
+
+.nt-pagination button {
+  min-height: 30px;
+
+  padding: 6px 10px;
+
+  border: 1px solid #dee7d9;
+
+  border-radius: 7px;
+
+  background: #f1f5ed;
+
+  color: #4c754c;
+
+  font-size: 11px;
+
   font-weight: 700;
 }
 
-/* =========================================
+.nt-pagination button:hover {
+  background: #e4eddc;
+}
+
+/* ==============================================
    FOOTER
-========================================= */
+============================================== */
 
 .nt-footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 
-  padding: 14px 20px;
+  gap: 12px;
 
-  border-top: 1px solid #e8ede5;
+  padding: 14px 18px;
 
-  color: #849185;
+  border-top: 1px solid #e4eae0;
+
+  background: #f5f7f0;
+
+  color: #84937f;
 
   font-size: 11px;
 }
 
 .nt-footer button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
 
   gap: 6px;
 
-  background: transparent;
-  color: #23744e;
+  border: 0;
 
-  border: none;
+  background: transparent;
+
+  color: #426b46;
 
   font-size: 11px;
-  font-weight: 650;
+
+  font-weight: 750;
 }
 
-/* =========================================
-   LIVE NOTIFICATION TOAST
-========================================= */
+/* ==============================================
+   POPUP THÔNG BÁO TRỰC TIẾP
+============================================== */
 
 .nt-toast {
   position: fixed;
 
-  z-index: 3000;
+  z-index: 5000;
 
-  bottom: 25px;
-  right: 25px;
+  right: 22px;
+
+  bottom: 22px;
+
+  width: 390px;
+
+  max-width: calc(100vw - 44px);
 
   display: flex;
   align-items: flex-start;
 
-  gap: 13px;
+  gap: 12px;
 
-  width: 390px;
-  max-width: calc(100vw - 30px);
+  padding: 18px;
 
-  padding: 20px;
+  border: 1px solid #dbe6d5;
 
-  background: white;
+  border-left: 4px solid #5d8a5b;
 
-  border: 1px solid #dce6d8;
-  border-left: 4px solid #23744e;
+  border-radius: 14px;
 
-  border-radius: 13px;
+  background: #fffefa;
 
-  box-shadow:
-    0 15px 45px #143e2924;
+  box-shadow: 0 12px 40px #193d3026;
 
   overflow: hidden;
 
-  animation:
-    nt-toast-in .35s ease-out;
+  animation: nt-toast-in 0.25s ease-out;
 }
 
 .nt-toast.urgent {
-  border-left-color: #c4493c;
+  border-left-color: #c9604e;
 }
 
 @keyframes nt-toast-in {
   from {
     opacity: 0;
 
-    transform: translateX(45px);
+    transform: translateY(15px);
   }
 
   to {
     opacity: 1;
 
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 
 .nt-toast-content {
   flex: 1;
+
   min-width: 0;
-}
 
-.nt-toast-content small {
-  display: block;
+  display: flex;
+  flex-direction: column;
 
-  margin-bottom: 6px;
-
-  color: #a3803c;
-
-  font-size: 9px;
-  font-weight: 800;
-
-  letter-spacing: 1.2px;
-}
-
-.nt-toast-content strong {
-  display: block;
-
-  color: #103f2d;
-
-  font-size: 14px;
-  font-weight: 750;
-}
-
-.nt-toast-content p {
-  color: #647269;
-
-  font-size: 12px;
-  line-height: 1.65;
-
-  margin: 8px 0 12px;
-
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-
-  overflow: hidden;
+  gap: 6px;
 
   overflow-wrap: anywhere;
 }
 
+.nt-toast-content small {
+  color: #a48444;
+
+  font-size: 10px;
+
+  font-weight: 800;
+
+  text-transform: uppercase;
+
+  letter-spacing: 0.7px;
+}
+
+.nt-toast-content strong {
+  color: #234832;
+
+  font-size: 14px;
+
+  font-weight: 750;
+
+  line-height: 1.5;
+}
+
+.nt-toast-content p {
+  margin: 0;
+
+  color: #6e806a;
+
+  font-size: 12px;
+
+  line-height: 1.7;
+
+  max-height: 120px;
+
+  overflow: auto;
+}
+
 .nt-toast-content button {
-  display: inline-flex;
+  align-self: flex-start;
+
+  display: flex;
   align-items: center;
 
   gap: 6px;
 
+  margin-top: 4px;
+
   padding: 0;
 
-  color: #23744e;
+  border: 0;
+
   background: transparent;
 
-  border: none;
+  color: #356d44;
 
   font-size: 12px;
-  font-weight: 700;
+
+  font-weight: 750;
 }
 
 .nt-toast-progress {
@@ -824,16 +974,15 @@
   width: 100%;
   height: 3px;
 
-  background: #5a9b6c;
+  background: #6a9864;
 
   transform-origin: left;
 
-  animation:
-    nt-progress 6s linear forwards;
+  animation: nt-progress 6s linear forwards;
 }
 
 .nt-toast.urgent .nt-toast-progress {
-  background: #c4493c;
+  background: #c65b48;
 
   animation-duration: 10s;
 }
@@ -844,62 +993,73 @@
   }
 }
 
-/* =========================================
-   RESPONSIVE
-========================================= */
+/* ==============================================
+   MOBILE
+============================================== */
 
-@media (max-width: 650px) {
+@media (max-width: 600px) {
 
   .nt-bell {
     width: 39px;
     height: 39px;
   }
 
-  .nt-bell svg {
-    width: 21px;
-    height: 21px;
-  }
-
   .nt-panel {
-    position: fixed;
+    top: 10px;
+    right: 10px;
 
-    top: 75px;
-    right: 12px;
-    left: 12px;
+    width: calc(100vw - 20px);
 
-    width: auto;
     max-width: none;
+
+    max-height: calc(100dvh - 20px);
+
+    border-radius: 14px;
   }
 
-  .nt-panel::before {
-    display: none;
+  .nt-panel-inner {
+    max-height: calc(100dvh - 22px);
   }
 
   .nt-header {
-    padding: 18px 17px 12px;
+    padding: 19px 16px;
+  }
+
+  .nt-header h2 {
+    font-size: 21px;
   }
 
   .nt-toolbar {
-    padding: 10px 12px;
+    padding: 10px;
   }
 
-  .nt-list {
-    max-height: calc(100dvh - 310px);
+  .nt-item {
+    padding: 12px 10px;
+    gap: 10px;
   }
 
   .nt-toast {
-    right: 15px;
-    bottom: 15px;
+    right: 10px;
+    bottom: 10px;
+
+    width: calc(100vw - 20px);
+
+    max-width: none;
+
+    padding: 14px;
   }
 
+  .nt-toast .nt-item-icon {
+    width: 33px;
+    height: 33px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-  .nt-root * {
-    animation-duration: .01ms !important;
-
-    transition-duration: .01ms !important;
+  .nt-root *,
+  .nt-panel *,
+  .nt-toast * {
+    transition: none !important;
+    animation: none !important;
   }
-
 }
